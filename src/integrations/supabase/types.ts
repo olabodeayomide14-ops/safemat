@@ -38,6 +38,72 @@ export type Database = {
         }
         Relationships: []
       }
+      call_recordings: {
+        Row: {
+          call_type: string
+          call_usage_id: string | null
+          clinician_id: string
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          patient_id: string
+          recording_sid: string | null
+          recording_url: string | null
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          transcription: string | null
+        }
+        Insert: {
+          call_type?: string
+          call_usage_id?: string | null
+          clinician_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          patient_id: string
+          recording_sid?: string | null
+          recording_url?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transcription?: string | null
+        }
+        Update: {
+          call_type?: string
+          call_usage_id?: string | null
+          clinician_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          patient_id?: string
+          recording_sid?: string | null
+          recording_url?: string | null
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          transcription?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_recordings_call_usage_id_fkey"
+            columns: ["call_usage_id"]
+            isOneToOne: false
+            referencedRelation: "call_usage"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "call_recordings_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       call_usage: {
         Row: {
           call_type: string
@@ -587,6 +653,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          community_display_name: string | null
           created_at: string
           full_name: string
           id: string
@@ -596,6 +663,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          community_display_name?: string | null
           created_at?: string
           full_name?: string
           id?: string
@@ -605,6 +673,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          community_display_name?: string | null
           created_at?: string
           full_name?: string
           id?: string
