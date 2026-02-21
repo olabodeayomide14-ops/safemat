@@ -8,6 +8,7 @@ import { CommunityPage } from "@/components/patient/CommunityPage";
 import { AskAIPage } from "@/components/patient/AskAIPage";
 import { ProfilePage } from "@/components/patient/ProfilePage";
 import { PatientChat } from "@/components/patient/PatientChat";
+import { VitalsPage } from "@/components/patient/VitalsPage";
 
 export interface PatientData {
   id: string;
@@ -44,6 +45,7 @@ export default function PatientDashboard() {
         <DashboardHome patient={patient} weeksPregnant={weeksPregnant} />
       )}
       {activeTab === "checkin" && <CheckInPage patient={patient} />}
+      {activeTab === "vitals" && <VitalsPage patient={patient} />}
       {activeTab === "chat" && <PatientChat patient={patient} />}
       {activeTab === "community" && <CommunityPage />}
       {activeTab === "ai" && <AskAIPage />}

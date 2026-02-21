@@ -7,13 +7,23 @@ import { Send, Sparkles, Loader2 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
+// Alarming keywords that should suggest contacting doctor
+const ALARM_KEYWORDS = [
+  "bleeding", "blood", "pain", "cramp", "contraction", "water broke", "headache severe",
+  "blurred vision", "swelling", "dizzy", "fainted", "not moving", "no movement",
+  "fever", "chest pain", "breathless", "unconscious", "seizure", "preeclampsia",
+];
+
 export function AskAIPage() {
   const { user } = useAuth();
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [questionsUsed, setQuestionsUsed] = useState(0);
+  const [alarmCount, setAlarmCount] = useState(0);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const MAX_QUESTIONS = 10;
 
   useEffect(() => {
     fetchUsage();
@@ -35,14 +45,21 @@ export function AskAIPage() {
     setQuestionsUsed(count || 0);
   };
 
+  const isAlarming = (text: string) =>
+    ALARM_KEYWORDS.some(k => text.toLowerCase().includes(k));
+
   const sendMessage = async () => {
-    if (!input.trim() || isLoading || questionsUsed >= 20) return;
+    if (!input.trim() || isLoading || questionsUsed >= MAX_QUESTIONS) return;
 
     const userMsg: Msg = { role: "user", content: input };
     const allMessages = [...messages, userMsg];
     setMessages(allMessages);
     setInput("");
     setIsLoading(true);
+
+    // Track alarming questions
+    const newAlarmCount = isAlarming(input) ? alarmCount + 1 : alarmCount;
+    setAlarmCount(newAlarmCount);
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -64,7 +81,7 @@ export function AskAIPage() {
       });
 
       if (resp.status === 429) {
-        setMessages(prev => [...prev, { role: "assistant", content: "You've reached your daily limit of 20 questions. Come back tomorrow! 💕" }]);
+        setMessages(prev => [...prev, { role: "assistant", content: "You've reached your daily limit of 10 questions. Come back tomorrow! 💕" }]);
         setIsLoading(false);
         return;
       }
@@ -113,6 +130,15 @@ export function AskAIPage() {
         }
       }
 
+      // If user asked 2+ alarming questions, append doctor suggestion
+      if (newAlarmCount >= 2) {
+        setMessages(prev => [...prev, {
+          role: "assistant",
+          content: "⚠️ It sounds like you may have some concerns that need professional attention. Please reach out to your doctor/midwife directly — go to the 'Doctor' tab to message or call them right away. 💕",
+        }]);
+        setAlarmCount(0); // Reset after suggestion
+      }
+
       setQuestionsUsed(prev => prev + 1);
     } catch (e: any) {
       setMessages(prev => [...prev, { role: "assistant", content: "Sorry, something went wrong. Please try again." }]);
@@ -125,29 +151,32 @@ export function AskAIPage() {
     <div className="max-w-md mx-auto px-4 pt-6 flex flex-col h-[calc(100vh-5rem)]">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <h2 className="text-xl font-display font-bold text-foreground">Ask AI</h2>
+          <div className="w-9 h-9 rounded-full bg-maternal-purple-light flex items-center justify-center">
+            <Sparkles className="h-4 w-4 text-maternal-purple" />
+          </div>
+          <h2 className="text-lg font-display font-bold text-foreground">Ask AI</h2>
         </div>
-        <span className={`text-xs px-2.5 py-1 rounded-full font-medium ${
-          questionsUsed >= 20 ? "bg-destructive/10 text-destructive" : "bg-maternal-coral-light text-primary"
+        <span className={`text-[10px] px-2.5 py-1 rounded-full font-medium ${
+          questionsUsed >= MAX_QUESTIONS ? "bg-destructive/10 text-destructive" : "bg-maternal-coral-light text-primary"
         }`}>
-          {20 - questionsUsed} left today
+          {MAX_QUESTIONS - questionsUsed} left today
         </span>
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-3 mb-4">
         {messages.length === 0 && (
           <div className="text-center py-12">
-            <Sparkles className="h-10 w-10 text-primary mx-auto mb-3 opacity-50" />
-            <p className="text-muted-foreground text-sm">
-              Ask me anything about your pregnancy, symptoms, nutrition, or wellbeing!
+            <Sparkles className="h-10 w-10 text-maternal-purple mx-auto mb-3 opacity-40" />
+            <p className="text-sm font-medium text-foreground mb-1">Hi Mama! 👋</p>
+            <p className="text-xs text-muted-foreground max-w-[220px] mx-auto mb-4">
+              Ask me anything about your pregnancy in simple, everyday language.
             </p>
-            <div className="flex flex-wrap gap-2 justify-center mt-4">
-              {["Is this symptom normal?", "Nutrition tips", "Exercise advice"].map(q => (
+            <div className="flex flex-wrap gap-2 justify-center">
+              {["Is this normal?", "Food tips", "Exercise ideas"].map(q => (
                 <button
                   key={q}
                   onClick={() => setInput(q)}
-                  className="px-3 py-1.5 rounded-full text-xs bg-secondary text-secondary-foreground border border-border"
+                  className="px-3 py-1.5 rounded-full text-xs bg-card text-foreground border border-border hover:bg-secondary transition-colors"
                 >
                   {q}
                 </button>
@@ -160,15 +189,15 @@ export function AskAIPage() {
             <div className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
               msg.role === "user"
                 ? "gradient-maternal text-primary-foreground rounded-br-md"
-                : "bg-secondary text-secondary-foreground rounded-bl-md"
+                : "bg-card text-card-foreground border border-border rounded-bl-md"
             }`}>
-              <p className="whitespace-pre-wrap">{msg.content}</p>
+              <p className="whitespace-pre-wrap leading-relaxed">{msg.content}</p>
             </div>
           </div>
         ))}
         {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
           <div className="flex justify-start">
-            <div className="bg-secondary rounded-2xl px-4 py-3 rounded-bl-md">
+            <div className="bg-card border border-border rounded-2xl px-4 py-3 rounded-bl-md">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             </div>
           </div>
@@ -181,13 +210,13 @@ export function AskAIPage() {
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && sendMessage()}
-          placeholder={questionsUsed >= 20 ? "Daily limit reached" : "Ask about your pregnancy..."}
-          disabled={questionsUsed >= 20}
-          className="rounded-full"
+          placeholder={questionsUsed >= MAX_QUESTIONS ? "Daily limit reached" : "Ask about your pregnancy..."}
+          disabled={questionsUsed >= MAX_QUESTIONS}
+          className="rounded-full bg-card"
         />
         <Button
           onClick={sendMessage}
-          disabled={!input.trim() || isLoading || questionsUsed >= 20}
+          disabled={!input.trim() || isLoading || questionsUsed >= MAX_QUESTIONS}
           size="icon"
           className="rounded-full gradient-maternal text-primary-foreground shrink-0"
         >

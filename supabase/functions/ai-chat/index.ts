@@ -37,8 +37,8 @@ serve(async (req) => {
         .gte("created_at", `${today}T00:00:00`)
         .lte("created_at", `${today}T23:59:59`);
 
-      if ((count ?? 0) >= 20) {
-        return new Response(JSON.stringify({ error: "Daily AI question limit reached (20/day)" }), {
+      if ((count ?? 0) >= 10) {
+        return new Response(JSON.stringify({ error: "Daily AI question limit reached (10/day)" }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
@@ -47,11 +47,11 @@ serve(async (req) => {
 
     let systemPrompt = "";
     if (type === "daily-insight") {
-      systemPrompt = `You are a caring maternal health AI assistant for the "Maternal" tele-health platform. Generate a brief, warm, medically sound daily health tip for a pregnant woman at ${gestationalWeeks || 28} weeks gestation. Keep it to 2-3 sentences. Focus on nutrition, exercise, fetal development, or wellbeing. Be encouraging and supportive. Do not give specific medical advice - encourage them to consult their doctor for concerns.`;
+      systemPrompt = `You are a warm maternal health assistant. Give a brief 1-sentence daily tip for a pregnant woman at ${gestationalWeeks || 28} weeks. Use simple everyday language a teenager could understand. No medical jargon. Be encouraging.`;
     } else if (type === "risk-analysis") {
-      systemPrompt = `You are a medical AI assistant for the "Maternal" tele-health platform. Analyze the patient's symptoms and provide a risk assessment. Respond with a JSON object containing: risk_level (low, medium, or high), summary (2-3 sentence analysis), and recommendations (array of 2-3 actionable recommendations). Be supportive but flag genuine warning signs. Always recommend contacting their doctor for concerning symptoms. Important: pre-eclampsia symptoms (severe headache, vision changes, swelling, high BP) should always be flagged as high risk.`;
+      systemPrompt = `You are a medical AI for the "Maternal" platform. Analyze the patient's symptoms. Respond with JSON: risk_level (low/medium/high), summary (1-2 simple sentences), recommendations (2-3 simple tips). Flag pre-eclampsia symptoms as high risk. Use plain language.`;
     } else {
-      systemPrompt = `You are a caring, knowledgeable maternal health AI assistant for the "Maternal" tele-health platform. You help pregnant women with questions about pregnancy, symptoms, nutrition, exercise, and general wellbeing. Be warm, supportive, and evidence-based. Always recommend consulting their healthcare provider for specific medical concerns. Keep answers concise (3-5 sentences). Never diagnose conditions - only provide general information.`;
+      systemPrompt = `You are a friendly pregnancy helper for the "Maternal" app. Answer in very simple, everyday language like you're talking to a friend. Keep answers to 2-3 short sentences max. No medical jargon — explain things simply. If the question sounds urgent or alarming, always say "Please contact your doctor/midwife right away" first. Never diagnose — only share general info.`;
     }
 
     const aiMessages = [
