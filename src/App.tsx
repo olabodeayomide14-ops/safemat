@@ -7,6 +7,9 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
+import LandingPage from "./pages/LandingPage";
+import AboutPage from "./pages/AboutPage";
+import PartnerPage from "./pages/PartnerPage";
 import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
 import PatientDashboard from "./pages/PatientDashboard";
@@ -44,11 +47,15 @@ function AppRoutes() {
     );
   }
 
+  // Public routes (no user logged in)
   if (!user) {
     return (
       <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage />} />
+        <Route path="/partner" element={<PartnerPage />} />
         <Route path="/auth" element={<Auth />} />
-        <Route path="*" element={<Navigate to="/auth" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
   }
