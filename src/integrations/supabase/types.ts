@@ -38,6 +38,151 @@ export type Database = {
         }
         Relationships: []
       }
+      call_usage: {
+        Row: {
+          call_type: string
+          clinician_id: string
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          month_year: string
+          patient_id: string
+          user_id: string
+        }
+        Insert: {
+          call_type?: string
+          clinician_id: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          month_year: string
+          patient_id: string
+          user_id: string
+        }
+        Update: {
+          call_type?: string
+          clinician_id?: string
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          month_year?: string
+          patient_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "call_usage_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_credit_usage: {
+        Row: {
+          created_at: string
+          id: string
+          messages_used: number
+          month_year: string
+          patient_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          messages_used?: number
+          month_year: string
+          patient_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          messages_used?: number
+          month_year?: string
+          patient_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_credit_usage_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          read_at: string | null
+          receiver_id: string
+          sender_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          receiver_id: string
+          sender_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          receiver_id?: string
+          sender_id?: string
+        }
+        Relationships: []
+      }
+      clinician_assignments: {
+        Row: {
+          assigned_by: string | null
+          clinician_id: string
+          created_at: string
+          hospital_id: string | null
+          id: string
+          patient_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          clinician_id: string
+          created_at?: string
+          hospital_id?: string | null
+          id?: string
+          patient_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          clinician_id?: string
+          created_at?: string
+          hospital_id?: string | null
+          id?: string
+          patient_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clinician_assignments_hospital_id_fkey"
+            columns: ["hospital_id"]
+            isOneToOne: false
+            referencedRelation: "hospitals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clinician_assignments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_messages: {
         Row: {
           content: string
@@ -141,24 +286,36 @@ export type Database = {
       hospitals: {
         Row: {
           address: string | null
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           id: string
           name: string
           phone: string | null
+          submitted_by: string | null
         }
         Insert: {
           address?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           name: string
           phone?: string | null
+          submitted_by?: string | null
         }
         Update: {
           address?: string | null
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           id?: string
           name?: string
           phone?: string | null
+          submitted_by?: string | null
         }
         Relationships: []
       }

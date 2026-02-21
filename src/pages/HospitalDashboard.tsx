@@ -7,29 +7,28 @@ import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import {
   Building2, Users, UserPlus, Activity, LogOut,
-  ChevronRight, Search, Plus, BarChart3,
+  ChevronRight, Plus, BarChart3, Stethoscope, MessageCircle,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { ClinicianChat } from "@/components/clinician/ClinicianChat";
 
 export default function HospitalDashboard() {
   const { user, signOut, userRole } = useAuth();
-  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll">(
+  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll" | "chat">(
     userRole === "hospital_secondary_admin" ? "patients" : "overview"
   );
   const [hospitalAdmin, setHospitalAdmin] = useState<any>(null);
   const [doctors, setDoctors] = useState<any[]>([]);
   const [patients, setPatients] = useState<any[]>([]);
   const [stats, setStats] = useState({ totalPatients: 0, totalDoctors: 0, highRisk: 0 });
+  const [chatTargetId, setChatTargetId] = useState<string | null>(null);
+  const [chatTargetName, setChatTargetName] = useState<string>("");
 
   // Enroll form
   const [enrollEmail, setEnrollEmail] = useState("");
   const [enrollName, setEnrollName] = useState("");
+  const [enrollPassword, setEnrollPassword] = useState("");
   const [enrolling, setEnrolling] = useState(false);
-
-  // Doctor enroll form
-  const [doctorEmail, setDoctorEmail] = useState("");
-  const [doctorName, setDoctorName] = useState("");
-  const [enrollingDoctor, setEnrollingDoctor] = useState(false);
 
   const isPrimary = userRole === "hospital_primary_admin";
 
@@ -41,7 +40,6 @@ export default function HospitalDashboard() {
   const fetchData = async () => {
     if (!user) return;
 
-    // Get hospital admin info
     const { data: adminData } = await supabase
       .from("hospital_admins")
       .select("*, hospitals(*)")
@@ -51,8 +49,7 @@ export default function HospitalDashboard() {
     if (adminData) {
       setHospitalAdmin(adminData);
 
-      // Get patients for this hospital or enrolled by this doctor
-      let patientQuery = supabase.from("patients").select("*, profiles!patients_user_id_fkey(full_name)");
+      let patientQuery = supabase.from("patients").select("*");
 
       if (isPrimary && adminData.hospital_id) {
         patientQuery = patientQuery.eq("hospital_id", adminData.hospital_id);
@@ -64,10 +61,9 @@ export default function HospitalDashboard() {
       setPatients(patientsData || []);
 
       if (isPrimary && adminData.hospital_id) {
-        // Get doctors
         const { data: doctorsData } = await supabase
           .from("hospital_admins")
-          .select("*, profiles!hospital_admins_user_id_fkey(full_name)")
+          .select("*")
           .eq("hospital_id", adminData.hospital_id)
           .eq("admin_type", "secondary");
         setDoctors(doctorsData || []);
@@ -83,15 +79,117 @@ export default function HospitalDashboard() {
   };
 
   const handleEnrollDoctor = async () => {
-    // Placeholder - in production would send invite
-    toast({
-      title: "Doctor invitation sent",
-      description: `An invitation has been sent to ${doctorEmail}`,
-    });
-    setDoctorEmail("");
-    setDoctorName("");
-    setEnrollingDoctor(false);
+    if (!hospitalAdmin?.hospital_id || !enrollEmail || !enrollName || !enrollPassword) return;
+    setEnrolling(true);
+
+    try {
+      // Create doctor account via Supabase auth
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: enrollEmail,
+        password: enrollPassword,
+        options: {
+          data: { full_name: enrollName },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (signUpError) throw signUpError;
+      if (!signUpData.user) throw new Error("Failed to create user");
+
+      // Assign secondary admin role
+      await supabase.from("user_roles").insert({
+        user_id: signUpData.user.id,
+        role: "hospital_secondary_admin" as any,
+      });
+
+      // Create hospital admin record
+      await supabase.from("hospital_admins").insert({
+        user_id: signUpData.user.id,
+        hospital_id: hospitalAdmin.hospital_id,
+        admin_type: "secondary",
+      });
+
+      toast({
+        title: "Doctor enrolled ✓",
+        description: `Login credentials sent to ${enrollEmail}`,
+      });
+      setEnrollEmail("");
+      setEnrollName("");
+      setEnrollPassword("");
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setEnrolling(false);
+    }
   };
+
+  const handleEnrollPatient = async () => {
+    if (!hospitalAdmin?.hospital_id || !enrollEmail || !enrollName || !enrollPassword) return;
+    setEnrolling(true);
+
+    try {
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: enrollEmail,
+        password: enrollPassword,
+        options: {
+          data: { full_name: enrollName },
+          emailRedirectTo: window.location.origin,
+        },
+      });
+
+      if (signUpError) throw signUpError;
+      if (!signUpData.user) throw new Error("Failed to create user");
+
+      // Assign patient role
+      await supabase.from("user_roles").insert({
+        user_id: signUpData.user.id,
+        role: "patient" as any,
+      });
+
+      // Create patient record
+      await supabase.from("patients").insert({
+        user_id: signUpData.user.id,
+        hospital_id: hospitalAdmin.hospital_id,
+        enrolled_by: user!.id,
+        onboarding_completed: false,
+      });
+
+      toast({
+        title: "Patient enrolled ✓",
+        description: `Patient ${enrollName} has been registered.`,
+      });
+      setEnrollEmail("");
+      setEnrollName("");
+      setEnrollPassword("");
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    } finally {
+      setEnrolling(false);
+    }
+  };
+
+  // Chat view
+  if (activeSection === "chat" && chatTargetId) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="bg-card border-b border-border px-6 py-4">
+          <div className="max-w-6xl mx-auto flex items-center gap-3">
+            <Button variant="ghost" size="sm" onClick={() => setActiveSection("patients")}>
+              ← Back
+            </Button>
+            <h1 className="text-lg font-display font-bold text-foreground">
+              Chat with {chatTargetName}
+            </h1>
+          </div>
+        </header>
+        <div className="max-w-3xl mx-auto h-[calc(100vh-73px)]">
+          <ClinicianChat otherUserId={chatTargetId} otherUserName={chatTargetName} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,7 +221,7 @@ export default function HospitalDashboard() {
           {isPrimary && (
             <>
               <NavButton active={activeSection === "overview"} onClick={() => setActiveSection("overview")} icon={BarChart3} label="Overview" />
-              <NavButton active={activeSection === "doctors"} onClick={() => setActiveSection("doctors")} icon={Users} label="Doctors" />
+              <NavButton active={activeSection === "doctors"} onClick={() => setActiveSection("doctors")} icon={Stethoscope} label="Doctors" />
             </>
           )}
           <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="Patients" />
@@ -156,12 +254,10 @@ export default function HospitalDashboard() {
                   <div key={doc.id} className="bg-card rounded-xl p-4 border border-border flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded-full bg-maternal-green-light flex items-center justify-center">
-                        <Users className="w-5 h-5 text-accent" />
+                        <Stethoscope className="w-5 h-5 text-accent" />
                       </div>
                       <div>
-                        <p className="font-medium text-foreground">
-                          {(doc.profiles as any)?.full_name || "Doctor"}
-                        </p>
+                        <p className="font-medium text-foreground">Doctor</p>
                         <p className="text-xs text-muted-foreground">Secondary Admin</p>
                       </div>
                     </div>
@@ -190,12 +286,17 @@ export default function HospitalDashboard() {
               <h3 className="text-lg font-display font-bold text-foreground mb-4">
                 {isPrimary ? "Add Doctor" : "Enroll Patient"}
               </h3>
+              <p className="text-xs text-muted-foreground mb-4">
+                {isPrimary
+                  ? "Create login credentials for a doctor to access the secondary admin portal."
+                  : "Create an account for a new patient."}
+              </p>
               <div className="space-y-4">
                 <div>
                   <Label>Full Name</Label>
                   <Input
-                    value={isPrimary ? doctorName : enrollName}
-                    onChange={e => isPrimary ? setDoctorName(e.target.value) : setEnrollName(e.target.value)}
+                    value={enrollName}
+                    onChange={e => setEnrollName(e.target.value)}
                     placeholder="Full name"
                     className="mt-1"
                   />
@@ -204,18 +305,30 @@ export default function HospitalDashboard() {
                   <Label>Email</Label>
                   <Input
                     type="email"
-                    value={isPrimary ? doctorEmail : enrollEmail}
-                    onChange={e => isPrimary ? setDoctorEmail(e.target.value) : setEnrollEmail(e.target.value)}
+                    value={enrollEmail}
+                    onChange={e => setEnrollEmail(e.target.value)}
                     placeholder="Email address"
                     className="mt-1"
                   />
                 </div>
+                <div>
+                  <Label>Temporary Password</Label>
+                  <Input
+                    type="password"
+                    value={enrollPassword}
+                    onChange={e => setEnrollPassword(e.target.value)}
+                    placeholder="Set a temporary password"
+                    className="mt-1"
+                    minLength={6}
+                  />
+                </div>
                 <Button
-                  onClick={isPrimary ? handleEnrollDoctor : () => toast({ title: "Patient enrollment link sent!" })}
+                  onClick={isPrimary ? handleEnrollDoctor : handleEnrollPatient}
+                  disabled={enrolling || !enrollEmail || !enrollName || !enrollPassword}
                   className="w-full gradient-maternal text-primary-foreground"
                 >
                   <Plus className="mr-2 h-4 w-4" />
-                  {isPrimary ? "Send Doctor Invitation" : "Send Enrollment Link"}
+                  {enrolling ? "Creating account..." : isPrimary ? "Create Doctor Account" : "Enroll Patient"}
                 </Button>
               </div>
             </div>
@@ -261,7 +374,7 @@ function PatientTable({ patients }: { patients: any[] }) {
       <table className="w-full text-sm">
         <thead className="bg-secondary">
           <tr>
-            <th className="text-left px-4 py-3 text-muted-foreground font-medium">Name</th>
+            <th className="text-left px-4 py-3 text-muted-foreground font-medium">Patient ID</th>
             <th className="text-left px-4 py-3 text-muted-foreground font-medium">Due Date</th>
             <th className="text-left px-4 py-3 text-muted-foreground font-medium">Risk</th>
           </tr>
@@ -269,8 +382,8 @@ function PatientTable({ patients }: { patients: any[] }) {
         <tbody>
           {patients.map(p => (
             <tr key={p.id} className="border-t border-border">
-              <td className="px-4 py-3 font-medium text-foreground">
-                {(p.profiles as any)?.full_name || "Patient"}
+              <td className="px-4 py-3 font-medium text-foreground text-xs">
+                {p.id.slice(0, 8)}...
               </td>
               <td className="px-4 py-3 text-muted-foreground">
                 {p.due_date ? new Date(p.due_date).toLocaleDateString() : "N/A"}
