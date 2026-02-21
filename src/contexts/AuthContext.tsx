@@ -27,25 +27,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
+    // Set up auth listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
 
         if (session?.user) {
-          const { data: roles } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", session.user.id)
-            .limit(1);
-          setUserRole(roles?.[0]?.role ?? null);
+          // Use setTimeout to avoid Supabase auth deadlock
+          setTimeout(async () => {
+            try {
+              const { data: roles } = await supabase
+                .from("user_roles")
+                .select("role")
+                .eq("user_id", session.user.id)
+                .limit(1);
+              setUserRole(roles?.[0]?.role ?? null);
+            } catch {
+              setUserRole(null);
+            }
+            setLoading(false);
+          }, 0);
         } else {
           setUserRole(null);
+          setLoading(false);
         }
-        setLoading(false);
       }
     );
 
+    // Then check for existing session
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
       setUser(session?.user ?? null);
@@ -57,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           .limit(1)
           .then(({ data: roles }) => {
             setUserRole(roles?.[0]?.role ?? null);
+            setLoading(false);
+          }, () => {
+            setUserRole(null);
             setLoading(false);
           });
       } else {
