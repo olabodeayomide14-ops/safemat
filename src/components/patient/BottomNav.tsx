@@ -1,12 +1,13 @@
-import { Home, ClipboardCheck, MessageCircle, Sparkles, User, Stethoscope } from "lucide-react";
+import { Home, ClipboardCheck, Stethoscope, MessageCircle, Sparkles, User, Activity } from "lucide-react";
 
 const tabs = [
   { id: "home", icon: Home, label: "Home" },
   { id: "checkin", icon: ClipboardCheck, label: "Check-in" },
-  { id: "chat", icon: Stethoscope, label: "My Doctor" },
-  { id: "community", icon: MessageCircle, label: "Community" },
+  { id: "vitals", icon: Activity, label: "Vitals" },
+  { id: "chat", icon: Stethoscope, label: "Doctor" },
+  { id: "community", icon: MessageCircle, label: "Mamas" },
   { id: "ai", icon: Sparkles, label: "Ask AI" },
-  { id: "profile", icon: User, label: "Profile" },
+  { id: "profile", icon: User, label: "Me" },
 ];
 
 interface BottomNavProps {
@@ -16,20 +17,20 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-card border-t border-border px-2 py-2 z-50">
+    <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border px-1 py-1.5 z-50">
       <div className="max-w-md mx-auto flex justify-around">
         {tabs.map(({ id, icon: Icon, label }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-colors ${
+            className={`flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl transition-all ${
               activeTab === id
-                ? "text-primary"
+                ? "text-primary scale-105"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Icon className="h-5 w-5" />
-            <span className="text-[10px] font-medium">{label}</span>
+            <Icon className={`h-4.5 w-4.5 ${activeTab === id ? "h-5 w-5" : "h-4 w-4"}`} />
+            <span className="text-[9px] font-medium">{label}</span>
           </button>
         ))}
       </div>
