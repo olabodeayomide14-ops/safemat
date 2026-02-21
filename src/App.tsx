@@ -17,6 +17,7 @@ import HospitalDashboard from "./pages/HospitalDashboard";
 import ClinicianDashboard from "./pages/ClinicianDashboard";
 import OperatorDashboard from "./pages/OperatorDashboard";
 import NotFound from "./pages/NotFound";
+import ResetPassword from "./pages/ResetPassword";
 
 const queryClient = new QueryClient();
 
@@ -55,6 +56,7 @@ function AppRoutes() {
         <Route path="/about" element={<AboutPage />} />
         <Route path="/partner" element={<PartnerPage />} />
         <Route path="/auth" element={<Auth />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     );
@@ -65,6 +67,7 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/operator" element={<OperatorDashboard />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/operator" replace />} />
       </Routes>
     );
@@ -75,6 +78,7 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/admin" element={<HospitalDashboard />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Routes>
     );
@@ -85,6 +89,7 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/clinician" element={<ClinicianDashboard />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="*" element={<Navigate to="/clinician" replace />} />
       </Routes>
     );
@@ -121,6 +126,7 @@ function AppRoutes() {
   return (
     <Routes>
       <Route path="/dashboard" element={<PatientDashboard />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
     </Routes>
   );
