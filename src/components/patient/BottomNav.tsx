@@ -1,8 +1,9 @@
-import { Home, ClipboardCheck, MessageCircle, Sparkles, User } from "lucide-react";
+import { Home, ClipboardCheck, MessageCircle, Sparkles, User, Stethoscope } from "lucide-react";
 
 const tabs = [
   { id: "home", icon: Home, label: "Home" },
   { id: "checkin", icon: ClipboardCheck, label: "Check-in" },
+  { id: "chat", icon: Stethoscope, label: "My Doctor" },
   { id: "community", icon: MessageCircle, label: "Community" },
   { id: "ai", icon: Sparkles, label: "Ask AI" },
   { id: "profile", icon: User, label: "Profile" },
@@ -21,7 +22,7 @@ export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
+            className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-colors ${
               activeTab === id
                 ? "text-primary"
                 : "text-muted-foreground hover:text-foreground"

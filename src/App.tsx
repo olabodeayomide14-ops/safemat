@@ -11,6 +11,8 @@ import Auth from "./pages/Auth";
 import Onboarding from "./pages/Onboarding";
 import PatientDashboard from "./pages/PatientDashboard";
 import HospitalDashboard from "./pages/HospitalDashboard";
+import ClinicianDashboard from "./pages/ClinicianDashboard";
+import OperatorDashboard from "./pages/OperatorDashboard";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -51,12 +53,32 @@ function AppRoutes() {
     );
   }
 
+  // Operator
+  if (userRole === "operator") {
+    return (
+      <Routes>
+        <Route path="/operator" element={<OperatorDashboard />} />
+        <Route path="*" element={<Navigate to="/operator" replace />} />
+      </Routes>
+    );
+  }
+
   // Hospital admins
   if (userRole === "hospital_primary_admin" || userRole === "hospital_secondary_admin") {
     return (
       <Routes>
         <Route path="/admin" element={<HospitalDashboard />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Routes>
+    );
+  }
+
+  // Clinician
+  if (userRole === "clinician") {
+    return (
+      <Routes>
+        <Route path="/clinician" element={<ClinicianDashboard />} />
+        <Route path="*" element={<Navigate to="/clinician" replace />} />
       </Routes>
     );
   }
