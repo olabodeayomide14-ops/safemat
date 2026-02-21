@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Heart, Mail, Lock, User, ArrowRight, Building2, Stethoscope, Phone, GraduationCap, FileText, Globe, Hash } from "lucide-react";
+import { Heart, Mail, Lock, User, ArrowRight, Building2, Stethoscope, Phone, GraduationCap, FileText, Globe, Hash, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Select,
@@ -17,12 +17,19 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 
-type RoleOption = "patient" | "hospital" | "clinician";
+type RoleOption = "patient" | "hospital" | "clinician" | "operator";
 
-const ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
+const SIGNUP_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
   { id: "patient", label: "Patient", icon: Heart, description: "Pregnant mother seeking care" },
   { id: "hospital", label: "Hospital Admin", icon: Building2, description: "Hospital management" },
   { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
+];
+
+const LOGIN_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
+  { id: "patient", label: "Patient", icon: Heart, description: "Pregnant mother seeking care" },
+  { id: "hospital", label: "Hospital Admin", icon: Building2, description: "Hospital management" },
+  { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
+  { id: "operator", label: "Operator", icon: Shield, description: "Platform super-admin" },
 ];
 
 const TERMS_TEXT = `By registering on Maternal (MatSafe), you agree to:
@@ -84,6 +91,10 @@ export default function AuthPage() {
     e.preventDefault();
     if (needsTerms && !termsAccepted) {
       toast({ title: "Please accept the Terms & Conditions", variant: "destructive" });
+      return;
+    }
+    if (!isLogin && selectedRole === "operator") {
+      toast({ title: "Operator accounts cannot be created via signup", variant: "destructive" });
       return;
     }
     setLoading(true);
@@ -209,8 +220,8 @@ export default function AuthPage() {
             {/* Role Selection - Both Login & Signup */}
             <div className="space-y-2">
               <Label className="text-sm font-semibold">I am a...</Label>
-              <div className="grid grid-cols-3 gap-2">
-                {ROLES.map(({ id, label, icon: Icon, description }) => (
+              <div className={`grid gap-2 ${isLogin ? 'grid-cols-4' : 'grid-cols-3'}`}>
+                {(isLogin ? LOGIN_ROLES : SIGNUP_ROLES).map(({ id, label, icon: Icon, description }) => (
                   <button
                     key={id}
                     type="button"
@@ -486,7 +497,7 @@ export default function AuthPage() {
 
           <div className="mt-4 text-center">
             <button
-              onClick={() => { setIsLogin(!isLogin); setTermsAccepted(false); setShowTerms(false); }}
+              onClick={() => { setIsLogin(!isLogin); setTermsAccepted(false); setShowTerms(false); setSelectedRole("patient"); }}
               className="text-sm text-primary hover:underline"
             >
               {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
