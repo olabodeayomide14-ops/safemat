@@ -41,8 +41,8 @@ const features = [
   },
   {
     icon: Shield,
-    title: "Military-Grade Security",
-    description: "End-to-end encrypted data, role-based access control, and strict RLS policies ensure patient information never falls into wrong hands.",
+    title: "Enterprise-Grade Security",
+    description: "HIPAA-compliant data handling, role-based access control, and strict security policies ensure patient information stays protected at all times.",
   },
 ];
 

@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import { Heart, Mail, Lock, User, ArrowRight, Building2, Stethoscope, Phone, GraduationCap, FileText, Globe, Hash, Shield } from "lucide-react";
+import { Heart, Mail, Lock, User, ArrowRight, Building2, Stethoscope, Phone, GraduationCap, FileText, Globe, Hash, Shield, Key, Eye, EyeOff } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Select,
@@ -20,16 +20,16 @@ import { Textarea } from "@/components/ui/textarea";
 type RoleOption = "patient" | "hospital" | "clinician" | "operator";
 
 const SIGNUP_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
-  { id: "patient", label: "Patient", icon: Heart, description: "Pregnant mother seeking care" },
-  { id: "hospital", label: "Hospital Admin", icon: Building2, description: "Hospital management" },
+  { id: "patient", label: "Patient", icon: Heart, description: "Expectant mother" },
+  { id: "hospital", label: "Hospital", icon: Building2, description: "Hospital admin" },
   { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
 ];
 
 const LOGIN_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
-  { id: "patient", label: "Patient", icon: Heart, description: "Pregnant mother seeking care" },
-  { id: "hospital", label: "Hospital Admin", icon: Building2, description: "Hospital management" },
+  { id: "patient", label: "Patient", icon: Heart, description: "Expectant mother" },
+  { id: "hospital", label: "Hospital", icon: Building2, description: "Hospital admin" },
   { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
-  { id: "operator", label: "Operator", icon: Shield, description: "Platform super-admin" },
+  { id: "operator", label: "Operator", icon: Shield, description: "Super-admin" },
 ];
 
 const TERMS_TEXT = `By registering on Maternal (MatSafe), you agree to:
@@ -49,15 +49,20 @@ const TERMS_TEXT = `By registering on Maternal (MatSafe), you agree to:
 7. COLLABORATION — By registering, hospitals and clinicians enter a long-term collaborative agreement with MatSafe to improve maternal healthcare outcomes.`;
 
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [searchParams] = useSearchParams();
+  const [isLogin, setIsLogin] = useState(!searchParams.get("signup"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fullName, setFullName] = useState("");
   const [selectedRole, setSelectedRole] = useState<RoleOption>("patient");
   const [loading, setLoading] = useState(false);
   const [showTerms, setShowTerms] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const navigate = useNavigate();
+
+  // Patient code
+  const [patientCode, setPatientCode] = useState("");
 
   // Hospital fields
   const [hospitalName, setHospitalName] = useState("");
@@ -97,6 +102,32 @@ export default function AuthPage() {
       toast({ title: "Operator accounts cannot be created via signup", variant: "destructive" });
       return;
     }
+
+    // Validate patient code for signup
+    if (!isLogin && selectedRole === "patient") {
+      if (!patientCode.trim()) {
+        toast({ title: "Patient code required", description: "Enter the code provided by your doctor.", variant: "destructive" });
+        return;
+      }
+      // Validate code exists and is unused
+      const { data: codeData } = await supabase
+        .from("patient_codes")
+        .select("*")
+        .eq("code", patientCode.trim().toUpperCase())
+        .is("used_by", null)
+        .single();
+
+      if (!codeData) {
+        toast({ title: "Invalid or expired code", description: "Please check with your doctor for a valid code.", variant: "destructive" });
+        return;
+      }
+
+      if (new Date(codeData.expires_at) < new Date()) {
+        toast({ title: "Code expired", description: "Ask your doctor for a new code.", variant: "destructive" });
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
@@ -128,6 +159,32 @@ export default function AuthPage() {
             user_id: signUpData.user.id,
             role: roleMap[selectedRole] as any,
           });
+
+          // For patients - claim the code and create patient record
+          if (selectedRole === "patient") {
+            const { data: codeData } = await supabase
+              .from("patient_codes")
+              .select("*")
+              .eq("code", patientCode.trim().toUpperCase())
+              .is("used_by", null)
+              .single();
+
+            if (codeData) {
+              // Create patient record linked to the hospital
+              await supabase.from("patients").insert({
+                user_id: signUpData.user.id,
+                hospital_id: codeData.hospital_id,
+                enrolled_by: codeData.created_by,
+                onboarding_completed: false,
+              });
+
+              // Claim the code
+              await supabase.from("patient_codes").update({
+                used_by: signUpData.user.id,
+                used_at: new Date().toISOString(),
+              }).eq("id", codeData.id);
+            }
+          }
 
           // Hospital registration
           if (selectedRole === "hospital") {
@@ -181,13 +238,13 @@ export default function AuthPage() {
         }
 
         const messages: Record<string, string> = {
-          patient: "Please check your email to verify your account.",
-          hospital: "Your hospital registration is pending review. You'll be notified within 24 hours.",
-          clinician: "Your application is pending verification. You'll be reviewed within 24 hours and notified via email.",
+          patient: "Your account has been created. Complete your profile to get started.",
+          hospital: "Your hospital registration is pending operator review.",
+          clinician: "Your application is pending verification. You'll be notified within 24 hours.",
         };
 
         toast({
-          title: selectedRole === "patient" ? "Account created!" : "Registration submitted!",
+          title: selectedRole === "patient" ? "Welcome to MatSafe! 💕" : "Registration submitted!",
           description: messages[selectedRole],
         });
       }
@@ -199,48 +256,101 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-lg"
-      >
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-maternal mb-4">
-            <Heart className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-display font-bold text-foreground">Maternal</h1>
-          <p className="text-muted-foreground mt-2">
-            {isLogin ? "Welcome back 💕" : "Begin your care journey"}
+    <div className="min-h-screen flex bg-background">
+      {/* Left panel - branding (hidden on mobile) */}
+      <div className="hidden lg:flex lg:w-1/2 gradient-maternal relative items-center justify-center p-12">
+        <div className="text-center text-primary-foreground max-w-md">
+          <Heart className="w-16 h-16 mx-auto mb-6 opacity-90" />
+          <h2 className="text-4xl font-display font-bold mb-4">
+            Every Mother Deserves to Survive
+          </h2>
+          <p className="text-lg opacity-90 leading-relaxed">
+            MatSafe connects expectant mothers with verified clinicians, AI-powered risk detection, and real-time monitoring.
           </p>
+          <div className="mt-8 flex items-center justify-center gap-6 text-sm opacity-80">
+            <div className="text-center">
+              <p className="text-2xl font-bold">7.2M</p>
+              <p>Births/year</p>
+            </div>
+            <div className="w-px h-10 bg-primary-foreground/30" />
+            <div className="text-center">
+              <p className="text-2xl font-bold">HIPAA</p>
+              <p>Compliant</p>
+            </div>
+            <div className="w-px h-10 bg-primary-foreground/30" />
+            <div className="text-center">
+              <p className="text-2xl font-bold">24/7</p>
+              <p>Support</p>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div className="bg-card rounded-2xl p-6 shadow-maternal border border-border">
-          <form onSubmit={handleAuth} className="space-y-4">
-            {/* Role Selection - Both Login & Signup */}
+      {/* Right panel - form */}
+      <div className="flex-1 flex flex-col items-center justify-center p-6 sm:p-8 overflow-y-auto">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="w-full max-w-lg"
+        >
+          {/* Mobile logo */}
+          <div className="text-center mb-6 lg:hidden">
+            <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl gradient-maternal mb-3">
+              <Heart className="w-7 h-7 text-primary-foreground" />
+            </div>
+            <h1 className="text-2xl font-display font-bold text-foreground">MatSafe</h1>
+          </div>
+
+          <div className="mb-6">
+            <h2 className="text-2xl font-display font-bold text-foreground">
+              {isLogin ? "Welcome back" : "Create your account"}
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              {isLogin ? "Sign in to continue to your dashboard" : "Join the maternal care platform"}
+            </p>
+          </div>
+
+          <form onSubmit={handleAuth} className="space-y-5">
+            {/* Role Selection */}
             <div className="space-y-2">
-              <Label className="text-sm font-semibold">I am a...</Label>
-              <div className={`grid gap-2 ${isLogin ? 'grid-cols-4' : 'grid-cols-3'}`}>
-                {(isLogin ? LOGIN_ROLES : SIGNUP_ROLES).map(({ id, label, icon: Icon, description }) => (
+              <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Select your role</Label>
+              <div className={`grid gap-2 ${isLogin ? "grid-cols-4" : "grid-cols-3"}`}>
+                {(isLogin ? LOGIN_ROLES : SIGNUP_ROLES).map(({ id, label, icon: Icon }) => (
                   <button
                     key={id}
                     type="button"
                     onClick={() => setSelectedRole(id)}
-                    className={`flex flex-col items-center gap-1 p-3 rounded-xl border text-center transition-all ${
+                    className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 transition-all ${
                       selectedRole === id
-                        ? "gradient-maternal text-primary-foreground border-transparent shadow-maternal"
-                        : "bg-secondary text-secondary-foreground border-border hover:border-primary/50"
+                        ? "border-primary bg-primary/5 text-primary"
+                        : "border-border bg-card text-muted-foreground hover:border-primary/30"
                     }`}
                   >
                     <Icon className="h-5 w-5" />
                     <span className="text-xs font-semibold">{label}</span>
-                    <span className={`text-[10px] leading-tight ${selectedRole === id ? "opacity-80" : "text-muted-foreground"}`}>
-                      {description}
-                    </span>
                   </button>
                 ))}
               </div>
             </div>
+
+            {/* Patient Code - Patient Signup Only */}
+            {!isLogin && selectedRole === "patient" && (
+              <div className="space-y-2">
+                <Label htmlFor="patientCode" className="flex items-center gap-2">
+                  <Key className="h-3.5 w-3.5 text-primary" />
+                  Doctor's Code <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="patientCode"
+                  placeholder="e.g. MAT-ABC123"
+                  value={patientCode}
+                  onChange={(e) => setPatientCode(e.target.value.toUpperCase())}
+                  className="font-mono uppercase tracking-wider"
+                  required
+                />
+                <p className="text-[11px] text-muted-foreground">Enter the code your doctor gave you to register.</p>
+              </div>
+            )}
 
             {/* Full Name - Signup only */}
             {!isLogin && (
@@ -253,17 +363,14 @@ export default function AuthPage() {
               </div>
             )}
 
-            {/* ===== HOSPITAL REGISTRATION FIELDS ===== */}
+            {/* Hospital Fields */}
             {!isLogin && selectedRole === "hospital" && (
-              <div className="space-y-3 pt-2 border-t border-border">
+              <div className="space-y-3 pt-3 border-t border-border">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Hospital Details</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>Hospital Name *</Label>
-                    <div className="relative mt-1">
-                      <Building2 className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalName} onChange={e => setHospitalName(e.target.value)} placeholder="Hospital name" className="pl-10" required />
-                    </div>
+                    <Input value={hospitalName} onChange={e => setHospitalName(e.target.value)} placeholder="Hospital name" className="mt-1" required />
                   </div>
                   <div>
                     <Label>Type</Label>
@@ -285,77 +392,56 @@ export default function AuthPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Registration Number *</Label>
-                    <div className="relative mt-1">
-                      <Hash className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalRegNumber} onChange={e => setHospitalRegNumber(e.target.value)} placeholder="REG-XXXXX" className="pl-10" required />
-                    </div>
+                    <Label>Registration # *</Label>
+                    <Input value={hospitalRegNumber} onChange={e => setHospitalRegNumber(e.target.value)} placeholder="REG-XXXXX" className="mt-1" required />
                   </div>
                   <div>
-                    <Label>License Number *</Label>
-                    <div className="relative mt-1">
-                      <FileText className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License #" className="pl-10" required />
-                    </div>
+                    <Label>License # *</Label>
+                    <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License #" className="mt-1" required />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Hospital Phone *</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalPhone} onChange={e => setHospitalPhone(e.target.value)} placeholder="+1 (555) ..." className="pl-10" required />
-                    </div>
+                    <Label>Phone *</Label>
+                    <Input value={hospitalPhone} onChange={e => setHospitalPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
                   </div>
                   <div>
-                    <Label>Hospital Email *</Label>
-                    <div className="relative mt-1">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input type="email" value={hospitalEmail} onChange={e => setHospitalEmail(e.target.value)} placeholder="admin@hospital.com" className="pl-10" required />
-                    </div>
+                    <Label>Email *</Label>
+                    <Input type="email" value={hospitalEmail} onChange={e => setHospitalEmail(e.target.value)} placeholder="admin@hospital.com" className="mt-1" required />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>Website</Label>
-                    <div className="relative mt-1">
-                      <Globe className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalWebsite} onChange={e => setHospitalWebsite(e.target.value)} placeholder="https://..." className="pl-10" />
-                    </div>
+                    <Input value={hospitalWebsite} onChange={e => setHospitalWebsite(e.target.value)} placeholder="https://..." className="mt-1" />
                   </div>
                   <div>
-                    <Label>Number of Beds</Label>
-                    <Input type="number" value={hospitalBeds} onChange={e => setHospitalBeds(e.target.value)} placeholder="e.g. 200" className="mt-1" />
+                    <Label>Beds</Label>
+                    <Input type="number" value={hospitalBeds} onChange={e => setHospitalBeds(e.target.value)} placeholder="200" className="mt-1" />
                   </div>
                 </div>
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">Contact Person</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Contact Name *</Label>
+                    <Label>Name *</Label>
                     <Input value={hospitalContactName} onChange={e => setHospitalContactName(e.target.value)} placeholder="Full name" className="mt-1" required />
                   </div>
                   <div>
-                    <Label>Contact Phone *</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={hospitalContactPhone} onChange={e => setHospitalContactPhone(e.target.value)} placeholder="+1 ..." className="pl-10" required />
-                    </div>
+                    <Label>Phone *</Label>
+                    <Input value={hospitalContactPhone} onChange={e => setHospitalContactPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
                   </div>
                 </div>
               </div>
             )}
 
-            {/* ===== CLINICIAN REGISTRATION FIELDS ===== */}
+            {/* Clinician Fields */}
             {!isLogin && selectedRole === "clinician" && (
-              <div className="space-y-3 pt-2 border-t border-border">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Professional Information (HIPAA Verification)</p>
+              <div className="space-y-3 pt-3 border-t border-border">
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Professional Information</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Medical License # *</Label>
-                    <div className="relative mt-1">
-                      <FileText className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={clinicianLicense} onChange={e => setClinicianLicense(e.target.value)} placeholder="License number" className="pl-10" required />
-                    </div>
+                    <Label>License # *</Label>
+                    <Input value={clinicianLicense} onChange={e => setClinicianLicense(e.target.value)} placeholder="License number" className="mt-1" required />
                   </div>
                   <div>
                     <Label>Specialization *</Label>
@@ -377,117 +463,106 @@ export default function AuthPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Years of Experience</Label>
-                    <Input type="number" value={clinicianExperience} onChange={e => setClinicianExperience(e.target.value)} placeholder="e.g. 5" className="mt-1" />
+                    <Label>Experience (years)</Label>
+                    <Input type="number" value={clinicianExperience} onChange={e => setClinicianExperience(e.target.value)} placeholder="5" className="mt-1" />
                   </div>
                   <div>
-                    <Label>HIPAA Certification ID</Label>
-                    <Input value={clinicianHipaa} onChange={e => setClinicianHipaa(e.target.value)} placeholder="Certification ID" className="mt-1" />
+                    <Label>HIPAA Cert ID</Label>
+                    <Input value={clinicianHipaa} onChange={e => setClinicianHipaa(e.target.value)} placeholder="Cert ID" className="mt-1" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <Label>Medical School</Label>
-                    <div className="relative mt-1">
-                      <GraduationCap className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={clinicianSchool} onChange={e => setClinicianSchool(e.target.value)} placeholder="Institution" className="pl-10" />
-                    </div>
+                    <Input value={clinicianSchool} onChange={e => setClinicianSchool(e.target.value)} placeholder="Institution" className="mt-1" />
                   </div>
                   <div>
                     <Label>Graduation Year</Label>
-                    <Input type="number" value={clinicianGradYear} onChange={e => setClinicianGradYear(e.target.value)} placeholder="e.g. 2018" className="mt-1" />
+                    <Input type="number" value={clinicianGradYear} onChange={e => setClinicianGradYear(e.target.value)} placeholder="2018" className="mt-1" />
                   </div>
                 </div>
                 <div>
                   <Label>Hospital Affiliation</Label>
-                  <Input value={clinicianAffiliation} onChange={e => setClinicianAffiliation(e.target.value)} placeholder="Current hospital or clinic" className="mt-1" />
+                  <Input value={clinicianAffiliation} onChange={e => setClinicianAffiliation(e.target.value)} placeholder="Current hospital" className="mt-1" />
                 </div>
-
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">Hospital Superior (for verification)</p>
-                <p className="text-[11px] text-muted-foreground">We will contact your direct hospital superior to verify your credentials.</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">Hospital Superior (verification)</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Superior's Full Name *</Label>
+                    <Label>Name *</Label>
                     <Input value={superiorName} onChange={e => setSuperiorName(e.target.value)} placeholder="Dr. ..." className="mt-1" required />
                   </div>
                   <div>
-                    <Label>Superior's Phone *</Label>
-                    <div className="relative mt-1">
-                      <Phone className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input value={superiorPhone} onChange={e => setSuperiorPhone(e.target.value)} placeholder="+1 ..." className="pl-10" required />
-                    </div>
+                    <Label>Phone *</Label>
+                    <Input value={superiorPhone} onChange={e => setSuperiorPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
                   </div>
                 </div>
                 <div>
-                  <Label>Superior's Email</Label>
-                  <div className="relative mt-1">
-                    <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input type="email" value={superiorEmail} onChange={e => setSuperiorEmail(e.target.value)} placeholder="superior@hospital.com" className="pl-10" />
-                  </div>
+                  <Label>Email</Label>
+                  <Input type="email" value={superiorEmail} onChange={e => setSuperiorEmail(e.target.value)} placeholder="superior@hospital.com" className="mt-1" />
                 </div>
                 <div>
-                  <Label>Bio / Additional Notes</Label>
+                  <Label>Bio</Label>
                   <Textarea value={clinicianBio} onChange={e => setClinicianBio(e.target.value)} placeholder="Brief professional background..." className="mt-1" rows={2} />
                 </div>
               </div>
             )}
 
-            {/* Terms & Conditions for Hospital/Clinician */}
+            {/* Terms */}
             {needsTerms && (
-              <div className="space-y-3 pt-2 border-t border-border">
-                <button
-                  type="button"
-                  onClick={() => setShowTerms(!showTerms)}
-                  className="text-xs text-primary hover:underline font-medium"
-                >
+              <div className="space-y-3 pt-3 border-t border-border">
+                <button type="button" onClick={() => setShowTerms(!showTerms)} className="text-xs text-primary hover:underline font-medium">
                   {showTerms ? "Hide" : "Read"} Terms & Conditions
                 </button>
                 <AnimatePresence>
                   {showTerms && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="bg-secondary rounded-xl p-4 text-xs text-muted-foreground whitespace-pre-line max-h-48 overflow-y-auto">
-                        {TERMS_TEXT}
-                      </div>
+                    <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                      <div className="bg-secondary rounded-xl p-4 text-xs text-muted-foreground whitespace-pre-line max-h-48 overflow-y-auto">{TERMS_TEXT}</div>
                     </motion.div>
                   )}
                 </AnimatePresence>
                 <div className="flex items-start gap-2">
-                  <Checkbox
-                    id="terms"
-                    checked={termsAccepted}
-                    onCheckedChange={(checked) => setTermsAccepted(checked === true)}
-                  />
+                  <Checkbox id="terms" checked={termsAccepted} onCheckedChange={(c) => setTermsAccepted(c === true)} />
                   <label htmlFor="terms" className="text-xs text-muted-foreground leading-tight cursor-pointer">
-                    I agree to the Terms & Conditions, Privacy Policy, and HIPAA compliance requirements of Maternal (MatSafe).
+                    I agree to the Terms & Conditions, Privacy Policy, and HIPAA compliance requirements.
                   </label>
                 </div>
               </div>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10" required />
+            {/* Email & Password */}
+            <div className="space-y-4 pt-2">
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10" required />
+                </div>
               </div>
-            </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                <Input id="password" type="password" placeholder="••••••••" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10" required minLength={6} />
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="pl-10 pr-10"
+                    required
+                    minLength={6}
+                  />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-3 text-muted-foreground hover:text-foreground">
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             </div>
 
             <Button
               type="submit"
-              className="w-full gradient-maternal text-primary-foreground hover:opacity-90 transition-opacity"
+              className="w-full h-12 gradient-maternal text-primary-foreground hover:opacity-90 transition-opacity text-base rounded-xl"
               disabled={loading || (needsTerms && !termsAccepted)}
             >
               {loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
@@ -495,20 +570,20 @@ export default function AuthPage() {
             </Button>
           </form>
 
-          <div className="mt-4 text-center">
+          <div className="mt-6 text-center">
             <button
               onClick={() => { setIsLogin(!isLogin); setTermsAccepted(false); setShowTerms(false); setSelectedRole("patient"); }}
-              className="text-sm text-primary hover:underline"
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              {isLogin ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
+              {isLogin ? (
+                <>Don't have an account? <span className="text-primary font-semibold">Sign up</span></>
+              ) : (
+                <>Already have an account? <span className="text-primary font-semibold">Sign in</span></>
+              )}
             </button>
           </div>
-        </div>
-
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          By continuing, you agree to our Terms of Service and Privacy Policy
-        </p>
-      </motion.div>
+        </motion.div>
+      </div>
     </div>
   );
 }

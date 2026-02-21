@@ -8,14 +8,21 @@ import { toast } from "@/hooks/use-toast";
 import {
   Building2, Users, UserPlus, Activity, LogOut,
   ChevronRight, Plus, BarChart3, Stethoscope, MessageCircle,
+  Copy, CheckCircle, Key, RefreshCw,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ClinicianChat } from "@/components/clinician/ClinicianChat";
 
+interface EnrolledDoctor {
+  email: string;
+  name: string;
+  tempPassword: string;
+}
+
 export default function HospitalDashboard() {
   const { user, signOut, userRole } = useAuth();
-  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll" | "chat">(
-    userRole === "hospital_secondary_admin" ? "patients" : "overview"
+  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll" | "chat" | "generate-codes">(
+    userRole === "hospital_secondary_admin" ? "generate-codes" : "overview"
   );
   const [hospitalAdmin, setHospitalAdmin] = useState<any>(null);
   const [doctors, setDoctors] = useState<any[]>([]);
@@ -29,8 +36,14 @@ export default function HospitalDashboard() {
   const [enrollName, setEnrollName] = useState("");
   const [enrollPassword, setEnrollPassword] = useState("");
   const [enrolling, setEnrolling] = useState(false);
+  const [enrolledDoctor, setEnrolledDoctor] = useState<EnrolledDoctor | null>(null);
+
+  // Patient code generation
+  const [generatedCodes, setGeneratedCodes] = useState<any[]>([]);
+  const [generating, setGenerating] = useState(false);
 
   const isPrimary = userRole === "hospital_primary_admin";
+  const isSecondary = userRole === "hospital_secondary_admin";
 
   useEffect(() => {
     if (!user) return;
@@ -49,17 +62,17 @@ export default function HospitalDashboard() {
     if (adminData) {
       setHospitalAdmin(adminData);
 
+      // Fetch patients
       let patientQuery = supabase.from("patients").select("*");
-
       if (isPrimary && adminData.hospital_id) {
         patientQuery = patientQuery.eq("hospital_id", adminData.hospital_id);
       } else {
         patientQuery = patientQuery.eq("enrolled_by", user.id);
       }
-
       const { data: patientsData } = await patientQuery;
       setPatients(patientsData || []);
 
+      // Fetch doctors (primary only)
       if (isPrimary && adminData.hospital_id) {
         const { data: doctorsData } = await supabase
           .from("hospital_admins")
@@ -75,6 +88,16 @@ export default function HospitalDashboard() {
           highRisk,
         });
       }
+
+      // Fetch generated codes (secondary only)
+      if (isSecondary) {
+        const { data: codes } = await supabase
+          .from("patient_codes")
+          .select("*")
+          .eq("created_by", user.id)
+          .order("created_at", { ascending: false });
+        setGeneratedCodes(codes || []);
+      }
     }
   };
 
@@ -83,36 +106,27 @@ export default function HospitalDashboard() {
     setEnrolling(true);
 
     try {
-      // Create doctor account via Supabase auth
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: enrollEmail,
-        password: enrollPassword,
-        options: {
-          data: { full_name: enrollName },
-          emailRedirectTo: window.location.origin,
+      const { data, error } = await supabase.functions.invoke("enroll-user", {
+        body: {
+          email: enrollEmail,
+          password: enrollPassword,
+          fullName: enrollName,
+          role: "hospital_secondary_admin",
+          hospitalId: hospitalAdmin.hospital_id,
         },
       });
 
-      if (signUpError) throw signUpError;
-      if (!signUpData.user) throw new Error("Failed to create user");
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
-      // Assign secondary admin role
-      await supabase.from("user_roles").insert({
-        user_id: signUpData.user.id,
-        role: "hospital_secondary_admin" as any,
+      // Show credentials
+      setEnrolledDoctor({
+        email: enrollEmail,
+        name: enrollName,
+        tempPassword: enrollPassword,
       });
 
-      // Create hospital admin record
-      await supabase.from("hospital_admins").insert({
-        user_id: signUpData.user.id,
-        hospital_id: hospitalAdmin.hospital_id,
-        admin_type: "secondary",
-      });
-
-      toast({
-        title: "Doctor enrolled ✓",
-        description: `Login credentials sent to ${enrollEmail}`,
-      });
+      toast({ title: "Doctor enrolled successfully ✓" });
       setEnrollEmail("");
       setEnrollName("");
       setEnrollPassword("");
@@ -124,50 +138,31 @@ export default function HospitalDashboard() {
     }
   };
 
-  const handleEnrollPatient = async () => {
-    if (!hospitalAdmin?.hospital_id || !enrollEmail || !enrollName || !enrollPassword) return;
-    setEnrolling(true);
+  const generatePatientCode = async () => {
+    if (!hospitalAdmin?.hospital_id || !user) return;
+    setGenerating(true);
 
     try {
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: enrollEmail,
-        password: enrollPassword,
-        options: {
-          data: { full_name: enrollName },
-          emailRedirectTo: window.location.origin,
-        },
-      });
-
-      if (signUpError) throw signUpError;
-      if (!signUpData.user) throw new Error("Failed to create user");
-
-      // Assign patient role
-      await supabase.from("user_roles").insert({
-        user_id: signUpData.user.id,
-        role: "patient" as any,
-      });
-
-      // Create patient record
-      await supabase.from("patients").insert({
-        user_id: signUpData.user.id,
+      const code = `MAT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const { error } = await supabase.from("patient_codes").insert({
+        code,
         hospital_id: hospitalAdmin.hospital_id,
-        enrolled_by: user!.id,
-        onboarding_completed: false,
+        created_by: user.id,
       });
 
-      toast({
-        title: "Patient enrolled ✓",
-        description: `Patient ${enrollName} has been registered.`,
-      });
-      setEnrollEmail("");
-      setEnrollName("");
-      setEnrollPassword("");
+      if (error) throw error;
+      toast({ title: "Code generated!", description: code });
       fetchData();
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
-      setEnrolling(false);
+      setGenerating(false);
     }
+  };
+
+  const copyToClipboard = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: "Copied to clipboard!" });
   };
 
   // Chat view
@@ -176,12 +171,8 @@ export default function HospitalDashboard() {
       <div className="min-h-screen bg-background">
         <header className="bg-card border-b border-border px-6 py-4">
           <div className="max-w-6xl mx-auto flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={() => setActiveSection("patients")}>
-              ← Back
-            </Button>
-            <h1 className="text-lg font-display font-bold text-foreground">
-              Chat with {chatTargetName}
-            </h1>
+            <Button variant="ghost" size="sm" onClick={() => setActiveSection("patients")}>← Back</Button>
+            <h1 className="text-lg font-display font-bold text-foreground">Chat with {chatTargetName}</h1>
           </div>
         </header>
         <div className="max-w-3xl mx-auto h-[calc(100vh-73px)]">
@@ -222,10 +213,16 @@ export default function HospitalDashboard() {
             <>
               <NavButton active={activeSection === "overview"} onClick={() => setActiveSection("overview")} icon={BarChart3} label="Overview" />
               <NavButton active={activeSection === "doctors"} onClick={() => setActiveSection("doctors")} icon={Stethoscope} label="Doctors" />
+              <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="Patients" />
+              <NavButton active={activeSection === "enroll"} onClick={() => setActiveSection("enroll")} icon={UserPlus} label="Add Doctor" />
             </>
           )}
-          <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="Patients" />
-          <NavButton active={activeSection === "enroll"} onClick={() => setActiveSection("enroll")} icon={UserPlus} label={isPrimary ? "Add Doctor" : "Enroll Patient"} />
+          {isSecondary && (
+            <>
+              <NavButton active={activeSection === "generate-codes"} onClick={() => setActiveSection("generate-codes")} icon={Key} label="Patient Codes" />
+              <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="My Patients" />
+            </>
+          )}
         </div>
 
         {/* Overview - Primary Only */}
@@ -236,7 +233,6 @@ export default function HospitalDashboard() {
               <StatCard label="Registered Doctors" value={stats.totalDoctors} icon={Activity} color="text-accent" />
               <StatCard label="High Risk Patients" value={stats.highRisk} icon={Activity} color="text-destructive" />
             </div>
-
             <h3 className="text-lg font-semibold text-foreground mb-4">Recent Patients</h3>
             <PatientTable patients={patients.slice(0, 10)} />
           </motion.div>
@@ -258,7 +254,7 @@ export default function HospitalDashboard() {
                       </div>
                       <div>
                         <p className="font-medium text-foreground">Doctor</p>
-                        <p className="text-xs text-muted-foreground">Secondary Admin</p>
+                        <p className="text-xs text-muted-foreground">Secondary Admin · ID: {doc.user_id?.slice(0, 8)}...</p>
                       </div>
                     </div>
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -279,59 +275,131 @@ export default function HospitalDashboard() {
           </motion.div>
         )}
 
-        {/* Enroll */}
-        {activeSection === "enroll" && (
+        {/* Enroll Doctor - Primary Only */}
+        {activeSection === "enroll" && isPrimary && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-md">
-            <div className="bg-card rounded-2xl p-6 border border-border">
-              <h3 className="text-lg font-display font-bold text-foreground mb-4">
-                {isPrimary ? "Add Doctor" : "Enroll Patient"}
-              </h3>
-              <p className="text-xs text-muted-foreground mb-4">
-                {isPrimary
-                  ? "Create login credentials for a doctor to access the secondary admin portal."
-                  : "Create an account for a new patient."}
-              </p>
-              <div className="space-y-4">
-                <div>
-                  <Label>Full Name</Label>
-                  <Input
-                    value={enrollName}
-                    onChange={e => setEnrollName(e.target.value)}
-                    placeholder="Full name"
-                    className="mt-1"
-                  />
+            {enrolledDoctor ? (
+              <div className="bg-card rounded-2xl p-6 border border-border">
+                <div className="text-center mb-4">
+                  <div className="w-14 h-14 rounded-full bg-maternal-green-light flex items-center justify-center mx-auto mb-3">
+                    <CheckCircle className="w-7 h-7 text-accent" />
+                  </div>
+                  <h3 className="text-lg font-display font-bold text-foreground">Doctor Enrolled Successfully</h3>
+                  <p className="text-sm text-muted-foreground mt-1">Share these credentials with the doctor. They must change their password on first login.</p>
                 </div>
-                <div>
-                  <Label>Email</Label>
-                  <Input
-                    type="email"
-                    value={enrollEmail}
-                    onChange={e => setEnrollEmail(e.target.value)}
-                    placeholder="Email address"
-                    className="mt-1"
-                  />
+
+                <div className="space-y-3 bg-secondary rounded-xl p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Name</p>
+                      <p className="font-medium text-foreground">{enrolledDoctor.name}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Email</p>
+                      <p className="font-medium text-foreground">{enrolledDoctor.email}</p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => copyToClipboard(enrolledDoctor.email)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-xs text-muted-foreground">Temporary Password</p>
+                      <p className="font-mono font-medium text-foreground">{enrolledDoctor.tempPassword}</p>
+                    </div>
+                    <Button size="sm" variant="ghost" onClick={() => copyToClipboard(enrolledDoctor.tempPassword)}>
+                      <Copy className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
-                <div>
-                  <Label>Temporary Password</Label>
-                  <Input
-                    type="password"
-                    value={enrollPassword}
-                    onChange={e => setEnrollPassword(e.target.value)}
-                    placeholder="Set a temporary password"
-                    className="mt-1"
-                    minLength={6}
-                  />
-                </div>
-                <Button
-                  onClick={isPrimary ? handleEnrollDoctor : handleEnrollPatient}
-                  disabled={enrolling || !enrollEmail || !enrollName || !enrollPassword}
-                  className="w-full gradient-maternal text-primary-foreground"
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  {enrolling ? "Creating account..." : isPrimary ? "Create Doctor Account" : "Enroll Patient"}
+
+                <p className="text-xs text-destructive mt-3 text-center font-medium">
+                  ⚠️ The doctor must change this password after first login
+                </p>
+
+                <Button onClick={() => setEnrolledDoctor(null)} className="w-full mt-4 gradient-maternal text-primary-foreground">
+                  <Plus className="mr-2 h-4 w-4" /> Enroll Another Doctor
                 </Button>
               </div>
+            ) : (
+              <div className="bg-card rounded-2xl p-6 border border-border">
+                <h3 className="text-lg font-display font-bold text-foreground mb-4">Add Doctor</h3>
+                <p className="text-xs text-muted-foreground mb-4">
+                  Create login credentials for a doctor. They'll use these to access the Doctor Portal.
+                </p>
+                <div className="space-y-4">
+                  <div>
+                    <Label>Full Name</Label>
+                    <Input value={enrollName} onChange={e => setEnrollName(e.target.value)} placeholder="Dr. Full Name" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label>Email</Label>
+                    <Input type="email" value={enrollEmail} onChange={e => setEnrollEmail(e.target.value)} placeholder="doctor@hospital.com" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label>Temporary Password</Label>
+                    <Input type="text" value={enrollPassword} onChange={e => setEnrollPassword(e.target.value)} placeholder="Set a temporary password" className="mt-1" minLength={6} />
+                  </div>
+                  <Button onClick={handleEnrollDoctor} disabled={enrolling || !enrollEmail || !enrollName || !enrollPassword} className="w-full gradient-maternal text-primary-foreground">
+                    <Plus className="mr-2 h-4 w-4" />
+                    {enrolling ? "Creating account..." : "Create Doctor Account"}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
+
+        {/* Generate Patient Codes - Secondary (Doctor) Only */}
+        {activeSection === "generate-codes" && isSecondary && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-lg">
+            <div className="bg-card rounded-2xl p-6 border border-border mb-6">
+              <h3 className="text-lg font-display font-bold text-foreground mb-2">Generate Patient Code</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Generate a unique code for a patient. They'll enter this code when creating their account to link them to you.
+              </p>
+              <Button onClick={generatePatientCode} disabled={generating} className="w-full gradient-maternal text-primary-foreground">
+                <Key className="mr-2 h-4 w-4" />
+                {generating ? "Generating..." : "Generate New Code"}
+              </Button>
             </div>
+
+            <h4 className="text-sm font-semibold text-foreground mb-3">Generated Codes</h4>
+            {generatedCodes.length === 0 ? (
+              <EmptyState text="No codes generated yet" />
+            ) : (
+              <div className="space-y-2">
+                {generatedCodes.map(c => (
+                  <div key={c.id} className="bg-card rounded-xl p-4 border border-border flex items-center justify-between">
+                    <div>
+                      <p className="font-mono font-bold text-foreground text-lg">{c.code}</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
+                          c.used_by ? "bg-maternal-green-light text-accent" : "bg-maternal-amber-light text-maternal-amber"
+                        }`}>
+                          {c.used_by ? "Used" : "Available"}
+                        </span>
+                        <span className="text-[10px] text-muted-foreground">
+                          {new Date(c.created_at).toLocaleDateString()}
+                        </span>
+                        {!c.used_by && (
+                          <span className="text-[10px] text-muted-foreground">
+                            Expires: {new Date(c.expires_at).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {!c.used_by && (
+                      <Button size="sm" variant="ghost" onClick={() => copyToClipboard(c.code)}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </motion.div>
         )}
       </div>
@@ -382,20 +450,14 @@ function PatientTable({ patients }: { patients: any[] }) {
         <tbody>
           {patients.map(p => (
             <tr key={p.id} className="border-t border-border">
-              <td className="px-4 py-3 font-medium text-foreground text-xs">
-                {p.id.slice(0, 8)}...
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {p.due_date ? new Date(p.due_date).toLocaleDateString() : "N/A"}
-              </td>
+              <td className="px-4 py-3 font-medium text-foreground text-xs">{p.id.slice(0, 8)}...</td>
+              <td className="px-4 py-3 text-muted-foreground">{p.due_date ? new Date(p.due_date).toLocaleDateString() : "N/A"}</td>
               <td className="px-4 py-3">
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   p.risk_level === "high" ? "bg-destructive/10 text-destructive" :
                   p.risk_level === "medium" ? "bg-maternal-amber-light text-maternal-amber" :
                   "bg-maternal-green-light text-accent"
-                }`}>
-                  {p.risk_level}
-                </span>
+                }`}>{p.risk_level}</span>
               </td>
             </tr>
           ))}
