@@ -83,8 +83,26 @@ function AppRoutes() {
     );
   }
 
-  // Patient flow
-  if (!userRole || onboardingDone === false) {
+  // Patient flow - wait for onboarding status to load
+  if (userRole === "patient" && onboardingDone === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-12 h-12 rounded-full gradient-maternal animate-pulse-gentle" />
+      </div>
+    );
+  }
+
+  if (userRole === "patient" && onboardingDone === false) {
+    return (
+      <Routes>
+        <Route path="/onboarding" element={<Onboarding />} />
+        <Route path="*" element={<Navigate to="/onboarding" replace />} />
+      </Routes>
+    );
+  }
+
+  // No role yet — default to patient onboarding
+  if (!userRole) {
     return (
       <Routes>
         <Route path="/onboarding" element={<Onboarding />} />

@@ -52,8 +52,8 @@ export default function Onboarding() {
     setLoading(true);
 
     try {
-      // Create patient record
-      const { error: patientError } = await supabase.from("patients").insert({
+      // Upsert patient record (handles case where hospital already enrolled patient)
+      const { error: patientError } = await supabase.from("patients").upsert({
         user_id: user.id,
         due_date: data.dueDate || null,
         last_period_date: data.lastPeriodDate || null,
@@ -61,14 +61,14 @@ export default function Onboarding() {
         emergency_contact_name: data.emergencyContactName || null,
         emergency_contact_phone: data.emergencyContactPhone || null,
         onboarding_completed: true,
-      });
+      }, { onConflict: 'user_id' });
       if (patientError) throw patientError;
 
-      // Assign patient role
-      const { error: roleError } = await supabase.from("user_roles").insert({
+      // Assign patient role (ignore if already exists)
+      const { error: roleError } = await supabase.from("user_roles").upsert({
         user_id: user.id,
-        role: "patient",
-      });
+        role: "patient" as any,
+      }, { onConflict: 'user_id,role' } as any);
       if (roleError && !roleError.message.includes("duplicate")) throw roleError;
 
       toast({ title: "Profile complete! 🎉", description: "Welcome to Maternal." });
