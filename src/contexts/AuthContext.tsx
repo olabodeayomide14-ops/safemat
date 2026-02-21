@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -25,29 +25,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState<string | null>(null);
+  const fetchingRole = useRef(false);
+
+  const fetchRole = async (userId: string) => {
+    if (fetchingRole.current) return;
+    fetchingRole.current = true;
+    try {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userId)
+        .limit(1);
+      setUserRole(roles?.[0]?.role ?? null);
+    } catch {
+      setUserRole(null);
+    } finally {
+      fetchingRole.current = false;
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     // Set up auth listener FIRST
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
+      (_event, newSession) => {
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
 
-        if (session?.user) {
-          // Use setTimeout to avoid Supabase auth deadlock
-          setTimeout(async () => {
-            try {
-              const { data: roles } = await supabase
-                .from("user_roles")
-                .select("role")
-                .eq("user_id", session.user.id)
-                .limit(1);
-              setUserRole(roles?.[0]?.role ?? null);
-            } catch {
-              setUserRole(null);
-            }
-            setLoading(false);
-          }, 0);
+        if (newSession?.user) {
+          // Keep loading true while we fetch role — prevents onboarding flash
+          setLoading(true);
+          setTimeout(() => fetchRole(newSession.user.id), 0);
         } else {
           setUserRole(null);
           setLoading(false);
@@ -56,22 +64,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
 
     // Then check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", session.user.id)
-          .limit(1)
-          .then(({ data: roles }) => {
-            setUserRole(roles?.[0]?.role ?? null);
-            setLoading(false);
-          }, () => {
-            setUserRole(null);
-            setLoading(false);
-          });
+    supabase.auth.getSession().then(({ data: { session: existingSession } }) => {
+      setSession(existingSession);
+      setUser(existingSession?.user ?? null);
+      if (existingSession?.user) {
+        fetchRole(existingSession.user.id);
       } else {
         setLoading(false);
       }

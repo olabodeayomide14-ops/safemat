@@ -477,6 +477,57 @@ export type Database = {
           },
         ]
       }
+      patient_codes: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          hospital_id: string
+          id: string
+          patient_id: string | null
+          used_at: string | null
+          used_by: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by: string
+          expires_at?: string
+          hospital_id: string
+          id?: string
+          patient_id?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          hospital_id?: string
+          id?: string
+          patient_id?: string | null
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_codes_hospital_id_fkey"
+            columns: ["hospital_id"]
+            isOneToOne: false
+            referencedRelation: "hospitals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "patient_codes_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       patients: {
         Row: {
           blood_type: string | null
@@ -627,6 +678,19 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_clinician_patient_user_ids: {
+        Args: { _clinician_id: string }
+        Returns: string[]
+      }
+      get_patient_id_for_user: { Args: { _user_id: string }; Returns: string[] }
+      get_patient_ids_for_clinician: {
+        Args: { _clinician_id: string }
+        Returns: string[]
+      }
+      get_patient_user_ids_for_hospital_admin: {
+        Args: { _admin_user_id: string }
+        Returns: string[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
