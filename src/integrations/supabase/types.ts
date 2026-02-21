@@ -183,6 +183,90 @@ export type Database = {
           },
         ]
       }
+      clinician_profiles: {
+        Row: {
+          approval_status: string
+          approved_at: string | null
+          approved_by: string | null
+          avg_response_time_minutes: number | null
+          bio: string | null
+          created_at: string
+          graduation_year: number | null
+          hipaa_certification: string | null
+          hospital_affiliation: string | null
+          hospital_superior_email: string | null
+          hospital_superior_name: string
+          hospital_superior_phone: string
+          id: string
+          license_number: string
+          medical_school: string | null
+          rating_score: number | null
+          rejection_reason: string | null
+          specialization: string
+          successful_conversations: number | null
+          terms_accepted: boolean | null
+          terms_accepted_at: string | null
+          total_conversations: number | null
+          updated_at: string
+          user_id: string
+          years_experience: number | null
+        }
+        Insert: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_response_time_minutes?: number | null
+          bio?: string | null
+          created_at?: string
+          graduation_year?: number | null
+          hipaa_certification?: string | null
+          hospital_affiliation?: string | null
+          hospital_superior_email?: string | null
+          hospital_superior_name: string
+          hospital_superior_phone: string
+          id?: string
+          license_number: string
+          medical_school?: string | null
+          rating_score?: number | null
+          rejection_reason?: string | null
+          specialization: string
+          successful_conversations?: number | null
+          terms_accepted?: boolean | null
+          terms_accepted_at?: string | null
+          total_conversations?: number | null
+          updated_at?: string
+          user_id: string
+          years_experience?: number | null
+        }
+        Update: {
+          approval_status?: string
+          approved_at?: string | null
+          approved_by?: string | null
+          avg_response_time_minutes?: number | null
+          bio?: string | null
+          created_at?: string
+          graduation_year?: number | null
+          hipaa_certification?: string | null
+          hospital_affiliation?: string | null
+          hospital_superior_email?: string | null
+          hospital_superior_name?: string
+          hospital_superior_phone?: string
+          id?: string
+          license_number?: string
+          medical_school?: string | null
+          rating_score?: number | null
+          rejection_reason?: string | null
+          specialization?: string
+          successful_conversations?: number | null
+          terms_accepted?: boolean | null
+          terms_accepted_at?: string | null
+          total_conversations?: number | null
+          updated_at?: string
+          user_id?: string
+          years_experience?: number | null
+        }
+        Relationships: []
+      }
       community_messages: {
         Row: {
           content: string
@@ -289,33 +373,66 @@ export type Database = {
           approval_status: string
           approved_at: string | null
           approved_by: string | null
+          contact_person_name: string | null
+          contact_person_phone: string | null
           created_at: string
+          email: string | null
+          hospital_type: string | null
           id: string
+          license_number: string | null
           name: string
+          num_beds: number | null
           phone: string | null
+          registration_number: string | null
+          rejection_reason: string | null
           submitted_by: string | null
+          terms_accepted: boolean | null
+          terms_accepted_at: string | null
+          website: string | null
         }
         Insert: {
           address?: string | null
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          contact_person_name?: string | null
+          contact_person_phone?: string | null
           created_at?: string
+          email?: string | null
+          hospital_type?: string | null
           id?: string
+          license_number?: string | null
           name: string
+          num_beds?: number | null
           phone?: string | null
+          registration_number?: string | null
+          rejection_reason?: string | null
           submitted_by?: string | null
+          terms_accepted?: boolean | null
+          terms_accepted_at?: string | null
+          website?: string | null
         }
         Update: {
           address?: string | null
           approval_status?: string
           approved_at?: string | null
           approved_by?: string | null
+          contact_person_name?: string | null
+          contact_person_phone?: string | null
           created_at?: string
+          email?: string | null
+          hospital_type?: string | null
           id?: string
+          license_number?: string | null
           name?: string
+          num_beds?: number | null
           phone?: string | null
+          registration_number?: string | null
+          rejection_reason?: string | null
           submitted_by?: string | null
+          terms_accepted?: boolean | null
+          terms_accepted_at?: string | null
+          website?: string | null
         }
         Relationships: []
       }
