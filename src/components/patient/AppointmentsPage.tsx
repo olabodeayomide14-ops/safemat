@@ -42,7 +42,10 @@ export function AppointmentsPage({ patient }: AppointmentsPageProps) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (patient && user) fetchAppointments();
+    if (patient && user) {
+      fetchAppointments();
+      checkAutoSchedule();
+    }
   }, [patient, user]);
 
   const fetchAppointments = async () => {
@@ -54,6 +57,42 @@ export function AppointmentsPage({ patient }: AppointmentsPageProps) {
       .order("appointment_date", { ascending: true });
     setAppointments((data as Appointment[]) || []);
     setLoading(false);
+  };
+
+  // Auto-schedule next appointment if none upcoming
+  const checkAutoSchedule = async () => {
+    if (!user || !patient) return;
+    const { data: upcoming } = await supabase
+      .from("appointments")
+      .select("id")
+      .eq("user_id", user.id)
+      .gte("appointment_date", new Date().toISOString())
+      .limit(1);
+
+    if (upcoming && upcoming.length > 0) return; // already has upcoming
+
+    // Calculate weeks based on due date
+    const weeksPregnant = patient.due_date
+      ? Math.max(0, 40 - Math.ceil((new Date(patient.due_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000)))
+      : null;
+
+    if (!weeksPregnant) return;
+
+    // Determine interval: 4 weeks (< 28w), 2 weeks (28-36w), 1 week (> 36w)
+    const intervalWeeks = weeksPregnant < 28 ? 4 : weeksPregnant <= 36 ? 2 : 1;
+    const nextDate = new Date();
+    nextDate.setDate(nextDate.getDate() + intervalWeeks * 7);
+    nextDate.setHours(9, 0, 0, 0);
+
+    await supabase.from("appointments").insert({
+      patient_id: patient.id,
+      user_id: user.id,
+      title: "Check-up",
+      appointment_date: nextDate.toISOString(),
+      auto_scheduled: true,
+    });
+
+    fetchAppointments();
   };
 
   const saveAppointment = async () => {
@@ -153,13 +192,24 @@ export function AppointmentsPage({ patient }: AppointmentsPageProps) {
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Past Visits</p>
                 <div className="space-y-2">
                   {past.map(apt => (
-                    <div key={apt.id} className="bg-card/60 rounded-xl border border-border p-3 opacity-60">
-                      <div className="flex items-center justify-between">
+                    <div key={apt.id} className="bg-card/60 rounded-xl border border-border p-3.5 opacity-70">
+                      <div className="flex items-center justify-between mb-1">
                         <p className="text-sm font-medium text-foreground">{apt.title}</p>
                         <p className="text-[10px] text-muted-foreground">
-                          {new Date(apt.appointment_date).toLocaleDateString([], { month: "short", day: "numeric" })}
+                          {new Date(apt.appointment_date).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
                         </p>
                       </div>
+                      {apt.location && (
+                        <p className="flex items-center gap-1 text-[10px] text-muted-foreground mb-1">
+                          <MapPin className="h-2.5 w-2.5" /> {apt.location}
+                        </p>
+                      )}
+                      {apt.notes && (
+                        <p className="text-[10px] text-muted-foreground italic">{apt.notes}</p>
+                      )}
+                      {apt.auto_scheduled && (
+                        <span className="text-[9px] px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium mt-1 inline-block">Auto-scheduled</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -232,6 +282,9 @@ function AppointmentCard({ apt, onEdit, onDelete }: { apt: Appointment; onEdit: 
         <div className="mt-2 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-semibold inline-block">
           Today's Visit
         </div>
+      )}
+      {apt.auto_scheduled && !isToday && (
+        <span className="mt-2 text-[9px] px-2 py-0.5 rounded-full bg-accent/10 text-accent font-medium inline-block">Auto-scheduled</span>
       )}
     </motion.div>
   );
