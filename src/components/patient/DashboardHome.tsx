@@ -59,8 +59,14 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || "Mama";
   const monthYear = new Date().toISOString().slice(0, 7);
   const trimester = !weeksPregnant ? null : weeksPregnant <= 13 ? 1 : weeksPregnant <= 27 ? 2 : 3;
+  const trimesterLabel = trimester === 1 ? "1st Trimester" : trimester === 2 ? "2nd Trimester" : trimester === 3 ? "3rd Trimester" : null;
   const daysRemaining = weeksPregnant ? (40 - weeksPregnant) * 7 : null;
+  const weeksRemaining = weeksPregnant ? 40 - weeksPregnant : null;
   const progressPct = weeksPregnant ? Math.min(weeksPregnant / 40 * 100, 100) : 0;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const todayStr = new Date().toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
+  const estimatedDueDate = patient?.due_date ? new Date(patient.due_date).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }) : null;
 
   useEffect(() => {
     if (patient) {
@@ -178,29 +184,25 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   return (
     <div className="patient-container pb-24">
       {/* Premium Top Bar */}
-      <div className="sticky top-0 z-40 patient-topbar">
-        <div className="patient-container-inner flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">
-              <Heart className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="patient-heading text-foreground">Hi, {userName} 👋</h1>
-              <p className="patient-meta text-muted-foreground">
-                {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
-              </p>
-            </div>
+      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border" style={{ minHeight: "clamp(76px, 13vh, 124px)" }}>
+        <div className="patient-container-inner px-4 py-4 flex items-center justify-between">
+          <div className="min-w-0 flex-1">
+            <h1 className="text-[16px] font-display font-bold text-foreground leading-tight truncate">
+              {greeting}, {userName}
+            </h1>
+            <p className="text-[12px] text-muted-foreground leading-tight mt-1">
+              {trimesterLabel && weeksPregnant
+                ? `${trimesterLabel} · ${weeksPregnant} weeks pregnant`
+                : "Welcome to SafeMaternal"}
+            </p>
+            <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">
+              Today: {todayStr}
+            </p>
           </div>
-          <div className="flex items-center gap-2">
-            {patient?.risk_level
-
-
-
-
-
-
-
-            }
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Heart className="h-4 w-4 text-primary" />
+            </div>
             <button onClick={() => onNavigate("profile")} className="w-9 h-9 rounded-xl bg-foreground/5 flex items-center justify-center hover:bg-foreground/10 transition-colors" aria-label="Settings">
               <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
@@ -213,55 +215,37 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-card rounded-2xl border border-border p-5 shadow-sm hover-lift">
+          className="bg-card rounded-2xl border border-border p-5 shadow-sm">
 
-          <div className="flex items-center gap-5">
-            {/* Circular progress */}
-            <div className="relative w-20 h-20 shrink-0">
-              <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90">
-                <circle cx="40" cy="40" r="34" fill="none" stroke="hsl(var(--muted))" strokeWidth="6" />
-                <circle
-                  cx="40" cy="40" r="34" fill="none"
-                  stroke="url(#progressGrad)"
-                  strokeWidth="6"
-                  strokeLinecap="round"
-                  strokeDasharray={`${progressPct * 2.136} ${213.6 - progressPct * 2.136}`} />
+          <p className="text-[13px] font-semibold text-muted-foreground mb-3">Pregnancy Progress</p>
 
-                <defs>
-                  <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" />
-                    <stop offset="100%" stopColor="hsl(var(--accent))" />
-                  </linearGradient>
-                </defs>
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xl font-display font-bold text-foreground leading-none">{weeksPregnant ?? "—"}</span>
-                <span className="text-[9px] text-muted-foreground">weeks</span>
-              </div>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="patient-section-title text-foreground">
-                Week {weeksPregnant ?? "—"}
-                {weeksPregnant && babySizes[weeksPregnant]
+          <p className="text-3xl font-display font-bold text-foreground leading-none">
+            {weeksPregnant ?? "—"} Weeks
+          </p>
+          <p className="text-[12px] text-muted-foreground mt-1">
+            {weeksRemaining != null ? `${weeksRemaining} weeks to go` : "Set your due date in profile"}
+          </p>
 
-                }
-              </p>
-              <p className="patient-caption text-muted-foreground mt-0.5">
-                {daysRemaining != null ? `${daysRemaining} days until due date` : "Set your due date in profile"}
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <div className="flex-1 bg-muted rounded-full h-1.5 overflow-hidden">
-                  <motion.div
-                    className="h-full rounded-full gradient-maternal"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${progressPct}%` }}
-                    transition={{ duration: 0.8, ease: "easeOut" }} />
-
-                </div>
-                <span className="text-[10px] text-muted-foreground font-medium">{Math.round(progressPct)}%</span>
-              </div>
-            </div>
+          <div className="mt-4 bg-muted rounded-full h-2.5 overflow-hidden">
+            <motion.div
+              className="h-full rounded-full gradient-maternal"
+              initial={{ width: 0 }}
+              animate={{ width: `${progressPct}%` }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+            />
           </div>
+
+          {estimatedDueDate && (
+            <p className="text-[11px] text-muted-foreground mt-3">
+              Estimated Due Date: {estimatedDueDate}
+            </p>
+          )}
+
+          {weeksPregnant && babySizes[weeksPregnant] && (
+            <p className="text-[11px] text-muted-foreground/80 mt-1.5 leading-relaxed">
+              Your baby is about the size of a {babySizes[weeksPregnant]} and developing stronger movements.
+            </p>
+          )}
         </motion.div>
 
         {/* Daily Tip */}
