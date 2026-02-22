@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/hooks/use-toast";
-import { User, Shield, Save, BookOpen } from "lucide-react";
+import { User, Shield, Save, BookOpen, Camera, Loader2 } from "lucide-react";
 
 interface Props {
   onOpenHipaa: () => void;
@@ -18,6 +18,8 @@ export function ClinicianProfile({ onOpenHipaa }: Props) {
   const [clinicianProfile, setClinicianProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Editable fields
   const [fullName, setFullName] = useState("");
@@ -47,6 +49,50 @@ export function ClinicianProfile({ onOpenHipaa }: Props) {
       setBio(clinicianRes.data.bio || "");
     }
     setLoading(false);
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+
+    // Validate file type - only images
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Invalid file", description: "Please upload an image file (JPG, PNG, etc.)", variant: "destructive" });
+      return;
+    }
+
+    // Validate file size (max 2MB)
+    if (file.size > 2 * 1024 * 1024) {
+      toast({ title: "File too large", description: "Please upload an image under 2MB.", variant: "destructive" });
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const ext = file.name.split(".").pop();
+      const filePath = `${user.id}/avatar.${ext}`;
+
+      // Upload to storage
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(filePath, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      // Get public URL
+      const { data: urlData } = supabase.storage.from("avatars").getPublicUrl(filePath);
+      const newUrl = urlData.publicUrl + "?t=" + Date.now(); // cache bust
+
+      setAvatarUrl(newUrl);
+
+      // Save to profile immediately
+      await supabase.from("profiles").update({ avatar_url: newUrl }).eq("user_id", user.id);
+      toast({ title: "Photo updated ✓" });
+    } catch (error: any) {
+      toast({ title: "Upload failed", description: error.message, variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSave = async () => {
@@ -85,24 +131,36 @@ export function ClinicianProfile({ onOpenHipaa }: Props) {
         <User className="h-5 w-5 text-primary" /> My Profile
       </h2>
 
-      {/* Avatar */}
+      {/* Avatar with upload */}
       <div className="bg-card rounded-2xl border border-border p-4">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center overflow-hidden shrink-0">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-            ) : (
-              <User className="w-8 h-8 text-muted-foreground" />
-            )}
+          <div className="relative">
+            <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center overflow-hidden shrink-0">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-8 h-8 text-muted-foreground" />
+              )}
+            </div>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-sm hover:opacity-90 transition-opacity"
+            >
+              {uploading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarUpload}
+              className="hidden"
+            />
           </div>
           <div className="flex-1">
-            <Label className="text-xs">Profile Picture URL</Label>
-            <Input
-              value={avatarUrl}
-              onChange={e => setAvatarUrl(e.target.value)}
-              placeholder="https://..."
-              className="mt-1"
-            />
+            <p className="text-sm font-medium text-foreground">{fullName || "Your Name"}</p>
+            <p className="text-xs text-muted-foreground">Tap the camera icon to upload your photo</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Max 2MB · JPG, PNG only</p>
           </div>
         </div>
       </div>

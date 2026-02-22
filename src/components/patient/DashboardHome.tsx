@@ -143,15 +143,15 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   return (
     <div className="max-w-md mx-auto pb-24">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-3">
+      <div className="sticky top-0 z-40 bg-primary/95 backdrop-blur-lg border-b border-primary/20 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
               <Heart className="h-4 w-4 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-base font-display font-bold text-foreground">Hi, {userName} 👋</h1>
-              <p className="text-[10px] text-muted-foreground">
+              <h1 className="text-base font-display font-bold text-primary-foreground">Hi, {userName} 👋</h1>
+              <p className="text-[10px] text-primary-foreground/70">
                 {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
               </p>
             </div>
@@ -166,8 +166,8 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
                 {patient.risk_level === "high" ? "High" : patient.risk_level === "medium" ? "Med" : "Low"}
               </span>
             )}
-            <button onClick={() => onNavigate("profile")} className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center hover:bg-muted transition-colors" aria-label="Settings">
-              <Settings className="h-4 w-4 text-muted-foreground" />
+            <button onClick={() => onNavigate("profile")} className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center hover:bg-primary-foreground/30 transition-colors" aria-label="Settings">
+              <Settings className="h-4 w-4 text-primary-foreground" />
             </button>
           </div>
         </div>

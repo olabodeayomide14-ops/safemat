@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -52,8 +52,11 @@ function getAvatarIcon(iconId: string) {
   return AVATAR_ICONS.find(a => a.id === iconId) || AVATAR_ICONS[0];
 }
 
+type Tab = "feed" | "my-posts" | "my-comments";
+
 export function CommunityPage() {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<Tab>("feed");
   const [posts, setPosts] = useState<Post[]>([]);
   const [comments, setComments] = useState<Record<string, Comment[]>>({});
   const [newPost, setNewPost] = useState("");
@@ -67,6 +70,7 @@ export function CommunityPage() {
   const [expandedPost, setExpandedPost] = useState<string | null>(null);
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
+  const [showCompose, setShowCompose] = useState(false);
 
   useEffect(() => {
     checkDisplayName();
@@ -131,17 +135,12 @@ export function CommunityPage() {
   };
 
   const validateName = (name: string): boolean => {
-    // Check against user's real name
     const realName = user?.user_metadata?.full_name || "";
     const nameParts = realName.toLowerCase().split(/\s+/).filter((p: string) => p.length > 2);
     const inputLower = name.toLowerCase();
     for (const part of nameParts) {
       if (inputLower.includes(part)) {
-        toast({
-          title: "Name rejected",
-          description: "Your display name cannot contain parts of your real name for privacy.",
-          variant: "destructive",
-        });
+        toast({ title: "Name rejected", description: "Your display name cannot contain parts of your real name for privacy.", variant: "destructive" });
         return false;
       }
     }
@@ -169,10 +168,7 @@ export function CommunityPage() {
 
   const createPost = async () => {
     if (!newPost.trim() || !user || posting) return;
-    if (!displayName) {
-      setShowSetup(true);
-      return;
-    }
+    if (!displayName) { setShowSetup(true); return; }
     const { hasPHI, reason } = containsPHI(newPost.trim());
     if (hasPHI) {
       toast({ title: "Post blocked", description: `Sharing ${reason}s is not allowed for your safety.`, variant: "destructive" });
@@ -180,13 +176,11 @@ export function CommunityPage() {
     }
     setPosting(true);
     await supabase.from("community_posts").insert({
-      user_id: user.id,
-      content: newPost.trim(),
-      display_name: displayName,
-      avatar_icon: avatarIcon,
+      user_id: user.id, content: newPost.trim(), display_name: displayName, avatar_icon: avatarIcon,
     } as any);
     setNewPost("");
     setPosting(false);
+    setShowCompose(false);
   };
 
   const addComment = async (postId: string) => {
@@ -199,11 +193,7 @@ export function CommunityPage() {
     }
     setCommentingOn(postId);
     await supabase.from("community_comments").insert({
-      post_id: postId,
-      user_id: user.id,
-      content: text,
-      display_name: displayName,
-      avatar_icon: avatarIcon,
+      post_id: postId, user_id: user.id, content: text, display_name: displayName, avatar_icon: avatarIcon,
     } as any);
     setCommentInputs(prev => ({ ...prev, [postId]: "" }));
     setCommentingOn(null);
@@ -215,191 +205,238 @@ export function CommunityPage() {
   };
 
   const toggleComments = (postId: string) => {
-    if (expandedPost === postId) {
-      setExpandedPost(null);
-    } else {
-      setExpandedPost(postId);
-      fetchComments(postId);
-    }
+    if (expandedPost === postId) { setExpandedPost(null); } else { setExpandedPost(postId); fetchComments(postId); }
   };
 
-  const renderAvatar = (iconId: string, size = "w-8 h-8") => {
+  const renderAvatar = (iconId: string, size = "w-9 h-9") => {
     const av = getAvatarIcon(iconId);
     const Icon = av.icon;
     return (
       <div className={`${size} rounded-full bg-secondary flex items-center justify-center shrink-0`}>
-        <Icon className={`${size === "w-8 h-8" ? "h-4 w-4" : "h-3 w-3"} ${av.color}`} />
+        <Icon className={`${size === "w-9 h-9" ? "h-4 w-4" : "h-3 w-3"} ${av.color}`} />
       </div>
     );
   };
 
+  // Filter posts by tab
+  const filteredPosts = activeTab === "feed" ? posts
+    : activeTab === "my-posts" ? posts.filter(p => p.user_id === user?.id)
+    : posts.filter(p => Object.keys(comments).some(postId => comments[postId]?.some(c => c.user_id === user?.id) && p.id === postId));
+
   return (
-    <div className="max-w-md mx-auto px-4 pt-5 pb-24">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-xl bg-maternal-purple-light flex items-center justify-center">
-            <Users className="h-4 w-4 text-maternal-purple" />
+    <div className="max-w-md mx-auto pb-24">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-40 bg-primary/95 backdrop-blur-lg border-b border-primary/20">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-primary-foreground/20 flex items-center justify-center">
+              <Users className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <div>
+              <h2 className="text-base font-display font-bold text-primary-foreground">Mamas Community</h2>
+              <p className="text-[10px] text-primary-foreground/70">Share, support, connect</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-base font-display font-bold text-foreground">Mamas Community</h2>
-            <p className="text-[10px] text-muted-foreground">Share, support, connect</p>
-          </div>
+          {displayName && (
+            <button
+              onClick={() => { setNameInput(displayName); setShowSetup(true); }}
+              className="flex items-center gap-1 text-[10px] text-primary-foreground/80 font-medium hover:text-primary-foreground"
+            >
+              <Edit2 className="h-3 w-3" /> {displayName}
+            </button>
+          )}
         </div>
-        {displayName && (
+
+        {/* Tab Bar - Flo style */}
+        <div className="flex px-4 gap-1">
+          {([
+            { id: "feed" as Tab, label: "Feed" },
+            { id: "my-posts" as Tab, label: "My Posts" },
+            { id: "my-comments" as Tab, label: "Comments" },
+          ]).map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex-1 py-2.5 text-xs font-semibold text-center transition-colors border-b-2 ${
+                activeTab === tab.id
+                  ? "text-primary-foreground border-primary-foreground"
+                  : "text-primary-foreground/50 border-transparent hover:text-primary-foreground/70"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="px-4 pt-3">
+        {/* Safety Banner */}
+        <div className="bg-accent/10 rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
+          <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
+          <p className="text-[10px] text-foreground">
+            All users are anonymous. Personal info is blocked automatically.
+          </p>
+        </div>
+
+        {/* Compose Button */}
+        {activeTab === "feed" && (
           <button
-            onClick={() => { setNameInput(displayName); setShowSetup(true); }}
-            className="flex items-center gap-1 text-[10px] text-primary font-medium hover:underline"
+            onClick={() => { if (!displayName) { setShowSetup(true); } else { setShowCompose(!showCompose); } }}
+            className="w-full bg-card rounded-2xl border border-border p-3 mb-3 flex items-center gap-3 text-left hover:shadow-sm transition-shadow"
           >
-            <Edit2 className="h-3 w-3" /> {displayName}
+            {renderAvatar(avatarIcon)}
+            <span className="text-sm text-muted-foreground flex-1">What's on your mind, mama?</span>
+            <Plus className="h-4 w-4 text-primary" />
           </button>
         )}
-      </div>
 
-      {/* Safety Banner */}
-      <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-4 flex items-center gap-2 border border-accent/15">
-        <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
-        <p className="text-[10px] text-foreground">
-          All users are anonymous. Personal info is blocked. Do NOT use your real name as username.
-        </p>
-      </div>
-
-      {/* New Post */}
-      <div className="bg-card rounded-2xl border border-border p-3 mb-4">
-        <Textarea
-          value={newPost}
-          onChange={e => setNewPost(e.target.value)}
-          placeholder="Share with the community..."
-          className="border-0 bg-transparent resize-none text-sm p-0 min-h-[60px] focus-visible:ring-0"
-          rows={2}
-        />
-        <div className="flex justify-end mt-2">
-          <Button
-            onClick={createPost}
-            disabled={!newPost.trim() || posting}
-            size="sm"
-            className="gradient-maternal text-primary-foreground rounded-full px-4 h-8 text-xs"
-          >
-            <Plus className="h-3 w-3 mr-1" /> Post
-          </Button>
-        </div>
-      </div>
-
-      {/* Posts Feed */}
-      <div className="space-y-3">
-        {posts.length === 0 && (
-          <div className="text-center py-16">
-            <div className="w-12 h-12 rounded-2xl bg-maternal-purple-light flex items-center justify-center mx-auto mb-3">
-              <MessageCircle className="h-5 w-5 text-maternal-purple" />
-            </div>
-            <p className="text-sm font-semibold text-foreground mb-1">No posts yet</p>
-            <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
-              Be the first to share something with the community.
-            </p>
-          </div>
-        )}
-
+        {/* Compose Area */}
         <AnimatePresence>
-          {posts.map(post => {
-            const isOwn = post.user_id === user?.id;
-            const postComments = comments[post.id] || [];
-            const isExpanded = expandedPost === post.id;
+          {showCompose && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden mb-3"
+            >
+              <div className="bg-card rounded-2xl border border-border p-3">
+                <Textarea
+                  value={newPost}
+                  onChange={e => setNewPost(e.target.value)}
+                  placeholder="Share your thoughts, questions, or support..."
+                  className="border-0 bg-transparent resize-none text-sm p-0 min-h-[80px] focus-visible:ring-0"
+                  rows={3}
+                  autoFocus
+                />
+                <div className="flex justify-between items-center mt-2">
+                  <button onClick={() => setShowCompose(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+                  <Button
+                    onClick={createPost}
+                    disabled={!newPost.trim() || posting}
+                    size="sm"
+                    className="gradient-maternal text-primary-foreground rounded-full px-5 h-8 text-xs"
+                  >
+                    Post
+                  </Button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-            return (
-              <motion.div
-                key={post.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-card rounded-2xl border border-border overflow-hidden"
-              >
-                <div className="p-3.5">
-                  {/* Post Header */}
-                  <div className="flex items-center gap-2.5 mb-2">
-                    {renderAvatar(post.avatar_icon)}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
-                      <p className="text-[9px] text-muted-foreground">
-                        {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                      </p>
+        {/* Posts Feed */}
+        <div className="space-y-3">
+          {filteredPosts.length === 0 && (
+            <div className="text-center py-16">
+              <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-3">
+                <MessageCircle className="h-5 w-5 text-muted-foreground" />
+              </div>
+              <p className="text-sm font-semibold text-foreground mb-1">
+                {activeTab === "feed" ? "No posts yet" : activeTab === "my-posts" ? "You haven't posted yet" : "No comments yet"}
+              </p>
+              <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
+                {activeTab === "feed" ? "Be the first to share something with the community." : "Start engaging with the community!"}
+              </p>
+            </div>
+          )}
+
+          <AnimatePresence>
+            {filteredPosts.map(post => {
+              const isOwn = post.user_id === user?.id;
+              const postComments = comments[post.id] || [];
+              const isExpanded = expandedPost === post.id;
+
+              return (
+                <motion.div
+                  key={post.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="bg-card rounded-2xl border border-border overflow-hidden"
+                >
+                  <div className="p-3.5">
+                    <div className="flex items-center gap-2.5 mb-2">
+                      {renderAvatar(post.avatar_icon)}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
+                        <p className="text-[9px] text-muted-foreground">
+                          {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                      {isOwn && (
+                        <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
                     </div>
-                    {isOwn && (
-                      <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+
+                    <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
+
+                    <button
+                      onClick={() => toggleComments(post.id)}
+                      className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      {postComments.length > 0 ? `${postComments.length} comment(s)` : "Comment"}
+                      {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                    </button>
                   </div>
 
-                  {/* Post Content */}
-                  <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
-
-                  {/* Comment Toggle */}
-                  <button
-                    onClick={() => toggleComments(post.id)}
-                    className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    {postComments.length > 0 ? `${postComments.length} comment(s)` : "Comment"}
-                    {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                  </button>
-                </div>
-
-                {/* Comments Section */}
-                <AnimatePresence>
-                  {isExpanded && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
-                        {postComments.length === 0 && (
-                          <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
-                        )}
-                        {postComments.map(c => (
-                          <div key={c.id} className="flex gap-2 py-1.5">
-                            {renderAvatar(c.avatar_icon, "w-6 h-6")}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-baseline gap-1.5">
-                                <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
-                                <span className="text-[9px] text-muted-foreground">
-                                  {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                                </span>
+                  <AnimatePresence>
+                    {isExpanded && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        className="overflow-hidden"
+                      >
+                        <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
+                          {postComments.length === 0 && (
+                            <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
+                          )}
+                          {postComments.map(c => (
+                            <div key={c.id} className="flex gap-2 py-1.5">
+                              {renderAvatar(c.avatar_icon, "w-6 h-6")}
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-baseline gap-1.5">
+                                  <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
+                                  <span className="text-[9px] text-muted-foreground">
+                                    {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-foreground">{c.content}</p>
                               </div>
-                              <p className="text-xs text-foreground">{c.content}</p>
                             </div>
-                          </div>
-                        ))}
+                          ))}
 
-                        {/* Comment Input */}
-                        {displayName && (
-                          <div className="flex gap-2 mt-2">
-                            <Input
-                              value={commentInputs[post.id] || ""}
-                              onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
-                              onKeyDown={e => e.key === "Enter" && addComment(post.id)}
-                              placeholder="Write a comment..."
-                              className="text-xs h-8 rounded-full bg-card"
-                            />
-                            <Button
-                              onClick={() => addComment(post.id)}
-                              disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
-                              size="icon"
-                              className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
-                            >
-                              <Send className="h-3 w-3" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </motion.div>
-            );
-          })}
-        </AnimatePresence>
+                          {displayName && (
+                            <div className="flex gap-2 mt-2">
+                              <Input
+                                value={commentInputs[post.id] || ""}
+                                onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
+                                onKeyDown={e => e.key === "Enter" && addComment(post.id)}
+                                placeholder="Write a comment..."
+                                className="text-xs h-8 rounded-full bg-card"
+                              />
+                              <Button
+                                onClick={() => addComment(post.id)}
+                                disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
+                                size="icon"
+                                className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
+                              >
+                                <Send className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+        </div>
       </div>
 
       {/* Setup Dialog */}
