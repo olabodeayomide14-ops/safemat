@@ -6,7 +6,7 @@
 
 @layer base {
   :root {
-    --background: 20 30% 98%;
+    --background: 30 25% 97%;
     --foreground: 220 25% 10%;
 
     --card: 0 0% 100%;
@@ -15,81 +15,109 @@
     --popover: 0 0% 100%;
     --popover-foreground: 220 25% 10%;
 
-    --primary: 346 77% 52%;
+    --primary: 346 72% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 20 25% 95%;
+    --secondary: 30 20% 94%;
     --secondary-foreground: 220 20% 20%;
 
-    --muted: 20 15% 93%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 30 12% 92%;
+    --muted-foreground: 220 10% 46%;
 
-    --accent: 165 55% 42%;
+    --accent: 165 50% 40%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 20 15% 91%;
-    --input: 20 15% 89%;
-    --ring: 346 77% 52%;
+    --border: 30 12% 90%;
+    --input: 30 12% 87%;
+    --ring: 346 72% 50%;
 
     --radius: 0.875rem;
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 346 77% 52%;
+    --sidebar-primary: 346 72% 50%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 20 25% 95%;
+    --sidebar-accent: 30 20% 94%;
     --sidebar-accent-foreground: 220 20% 20%;
-    --sidebar-border: 20 15% 91%;
-    --sidebar-ring: 346 77% 52%;
+    --sidebar-border: 30 12% 90%;
+    --sidebar-ring: 346 72% 50%;
 
     /* Maternal design tokens */
-    --maternal-coral: 346 77% 52%;
-    --maternal-coral-light: 346 60% 94%;
-    --maternal-green: 165 55% 42%;
-    --maternal-green-light: 165 40% 92%;
-    --maternal-amber: 36 95% 52%;
-    --maternal-amber-light: 36 80% 93%;
-    --maternal-purple: 258 55% 52%;
-    --maternal-purple-light: 258 40% 93%;
-    --maternal-gradient: linear-gradient(135deg, hsl(346 77% 52%), hsl(346 55% 62%));
-    --maternal-gradient-green: linear-gradient(135deg, hsl(165 55% 42%), hsl(165 60% 52%));
-    --maternal-gradient-hero: linear-gradient(160deg, hsl(346 77% 52%), hsl(280 50% 55%), hsl(346 55% 62%));
-    --maternal-shadow: 0 4px 24px -6px hsl(346 77% 52% / 0.18);
-    --maternal-shadow-lg: 0 12px 48px -12px hsl(346 77% 52% / 0.22);
+    --maternal-coral: 346 72% 50%;
+    --maternal-coral-light: 346 55% 95%;
+    --maternal-green: 165 50% 40%;
+    --maternal-green-light: 165 35% 93%;
+    --maternal-amber: 36 90% 50%;
+    --maternal-amber-light: 36 70% 93%;
+    --maternal-purple: 258 50% 50%;
+    --maternal-purple-light: 258 35% 94%;
+    --maternal-gradient: linear-gradient(135deg, hsl(346 72% 50%), hsl(346 50% 60%));
+    --maternal-gradient-green: linear-gradient(135deg, hsl(165 50% 40%), hsl(165 55% 50%));
+    --maternal-gradient-hero: linear-gradient(160deg, hsl(346 72% 50%), hsl(280 45% 52%), hsl(346 50% 60%));
+    --maternal-shadow: 0 4px 20px -6px hsl(346 72% 50% / 0.15);
+    --maternal-shadow-lg: 0 12px 40px -12px hsl(346 72% 50% / 0.20);
     --glass: 0 0% 100% / 0.7;
+
+    /* New tokens for enhanced design */
+    --surface-elevated: 0 0% 100%;
+    --surface-sunken: 30 15% 95%;
+    --text-heading: 220 30% 8%;
+    --text-body: 220 15% 30%;
+    --text-caption: 220 8% 52%;
   }
 
   .dark {
-    --background: 220 20% 7%;
-    --foreground: 20 15% 95%;
-    --card: 220 20% 10%;
-    --card-foreground: 20 15% 95%;
-    --popover: 220 20% 10%;
-    --popover-foreground: 20 15% 95%;
-    --primary: 346 77% 58%;
+    --background: 225 18% 8%;
+    --foreground: 30 10% 92%;
+    --card: 225 16% 12%;
+    --card-foreground: 30 10% 92%;
+    --popover: 225 16% 12%;
+    --popover-foreground: 30 10% 92%;
+    --primary: 346 70% 62%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 15%;
-    --secondary-foreground: 20 15% 95%;
-    --muted: 220 15% 15%;
-    --muted-foreground: 20 10% 55%;
-    --accent: 165 50% 48%;
+    --secondary: 225 14% 16%;
+    --secondary-foreground: 30 10% 88%;
+    --muted: 225 12% 16%;
+    --muted-foreground: 30 8% 58%;
+    --accent: 165 45% 52%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 30%;
+    --destructive: 0 65% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 18%;
-    --input: 220 15% 18%;
-    --ring: 346 77% 58%;
-    --sidebar-background: 220 20% 8%;
-    --sidebar-foreground: 20 15% 90%;
-    --sidebar-primary: 346 77% 58%;
+    --border: 225 12% 18%;
+    --input: 225 12% 20%;
+    --ring: 346 70% 62%;
+    --sidebar-background: 225 18% 9%;
+    --sidebar-foreground: 30 10% 88%;
+    --sidebar-primary: 346 70% 62%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 15% 15%;
-    --sidebar-accent-foreground: 20 15% 90%;
-    --sidebar-border: 220 15% 18%;
-    --sidebar-ring: 346 77% 58%;
+    --sidebar-accent: 225 14% 16%;
+    --sidebar-accent-foreground: 30 10% 88%;
+    --sidebar-border: 225 12% 18%;
+    --sidebar-ring: 346 70% 62%;
+
+    --maternal-coral: 346 70% 62%;
+    --maternal-coral-light: 346 30% 18%;
+    --maternal-green: 165 45% 52%;
+    --maternal-green-light: 165 25% 16%;
+    --maternal-amber: 36 80% 55%;
+    --maternal-amber-light: 36 30% 18%;
+    --maternal-purple: 258 45% 62%;
+    --maternal-purple-light: 258 25% 18%;
+    --maternal-gradient: linear-gradient(135deg, hsl(346 70% 55%), hsl(346 50% 45%));
+    --maternal-gradient-green: linear-gradient(135deg, hsl(165 45% 45%), hsl(165 50% 38%));
+    --maternal-gradient-hero: linear-gradient(160deg, hsl(346 65% 50%), hsl(280 40% 42%), hsl(346 50% 45%));
+    --maternal-shadow: 0 4px 20px -6px hsl(346 70% 55% / 0.25);
+    --maternal-shadow-lg: 0 12px 40px -12px hsl(346 70% 55% / 0.30);
+    --glass: 225 18% 12% / 0.8;
+
+    --surface-elevated: 225 14% 14%;
+    --surface-sunken: 225 16% 10%;
+    --text-heading: 30 8% 92%;
+    --text-body: 30 6% 75%;
+    --text-caption: 30 5% 55%;
   }
 }
 
@@ -127,7 +155,7 @@
     -webkit-backdrop-filter: blur(16px) saturate(180%);
   }
   .glass-dark {
-    background: hsl(220 20% 10% / 0.8);
+    background: hsl(225 18% 12% / 0.85);
     backdrop-filter: blur(16px) saturate(180%);
     -webkit-backdrop-filter: blur(16px) saturate(180%);
   }
@@ -141,5 +169,11 @@
   .hover-lift:hover {
     transform: translateY(-4px);
     box-shadow: var(--maternal-shadow-lg);
+  }
+  .surface-elevated {
+    background: hsl(var(--surface-elevated));
+  }
+  .surface-sunken {
+    background: hsl(var(--surface-sunken));
   }
 }

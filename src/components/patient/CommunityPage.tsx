@@ -19,7 +19,6 @@ interface Message {
   user_id: string;
   content: string;
   created_at: string;
-  profile?: { full_name: string };
 }
 
 export function CommunityPage() {
@@ -48,7 +47,6 @@ export function CommunityPage() {
           return;
         }
         setMessages(prev => [...prev, msg]);
-        // Fetch display name for new user
         if (!displayNames[msg.user_id]) {
           fetchDisplayNameForUser(msg.user_id);
         }
@@ -99,8 +97,6 @@ export function CommunityPage() {
       .limit(100);
     const msgs = (data as Message[]) || [];
     setMessages(msgs);
-
-    // Fetch display names for all unique users
     const userIds = [...new Set(msgs.map(m => m.user_id))];
     for (const uid of userIds) {
       fetchDisplayNameForUser(uid);
@@ -109,12 +105,11 @@ export function CommunityPage() {
 
   const saveDisplayName = async () => {
     if (!nameInput.trim() || !user) return;
-    // Check PHI in display name
     const { hasPHI, reason } = containsPHI(nameInput.trim());
     if (hasPHI) {
       toast({
-        title: "Name blocked 🛡️",
-        description: `For your safety, using ${reason}s as display name is not allowed.`,
+        title: "Name blocked",
+        description: `Using ${reason}s as display name is not allowed for safety.`,
         variant: "destructive",
       });
       return;
@@ -126,13 +121,12 @@ export function CommunityPage() {
     setDisplayName(nameInput.trim());
     setShowNamePrompt(false);
     setSavingName(false);
-    toast({ title: "Display name set! 🌸" });
+    toast({ title: "Display name updated" });
   };
 
   const sendMessage = async () => {
     if (!newMsg.trim() || !user || sending) return;
 
-    // Check if user has display name
     if (!displayName) {
       setShowNamePrompt(true);
       return;
@@ -141,8 +135,8 @@ export function CommunityPage() {
     const { hasPHI, reason } = containsPHI(newMsg.trim());
     if (hasPHI) {
       toast({
-        title: "Message blocked 🛡️",
-        description: `For your safety, sharing ${reason}s is not allowed in the community. Keep your personal info private!`,
+        title: "Message blocked",
+        description: `Sharing ${reason}s is not allowed in the community for your safety.`,
         variant: "destructive",
       });
       return;
@@ -159,47 +153,49 @@ export function CommunityPage() {
 
   const getNameForUser = (userId: string) => {
     if (userId === user?.id) return displayName || "You";
-    return displayNames[userId] || "Mama 🌸";
+    return displayNames[userId] || "Mama";
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 pt-6 flex flex-col h-[calc(100vh-5rem)]">
+    <div className="max-w-md mx-auto px-4 pt-5 flex flex-col h-[calc(100vh-5rem)]">
       {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-full bg-maternal-purple-light flex items-center justify-center">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-maternal-purple-light flex items-center justify-center">
             <Users className="h-4 w-4 text-maternal-purple" />
           </div>
           <div>
-            <h2 className="text-lg font-display font-bold text-foreground">Mamas Community</h2>
-            <p className="text-[10px] text-muted-foreground">A safe space for mamas 💕</p>
+            <h2 className="text-base font-display font-bold text-foreground">Mamas Community</h2>
+            <p className="text-[10px] text-muted-foreground">Safe space for support</p>
           </div>
         </div>
         {displayName && (
           <button
             onClick={() => { setNameInput(displayName); setShowNamePrompt(true); }}
-            className="flex items-center gap-1 text-[10px] text-primary hover:underline"
+            className="flex items-center gap-1 text-[10px] text-primary font-medium hover:underline"
           >
             <Edit2 className="h-3 w-3" /> {displayName}
           </button>
         )}
       </div>
 
-      {/* Safety Banner */}
-      <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/20">
+      {/* Safety Banner - Compact */}
+      <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
         <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
-        <p className="text-[10px] text-accent">
-          This is a safe, anonymous space. Personal info (phone, email, contacts) is automatically blocked.
+        <p className="text-[10px] text-foreground">
+          Personal info (phone, email, contacts) is automatically blocked for your safety.
         </p>
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-3">
+      <div className="flex-1 overflow-y-auto space-y-2.5 mb-3">
         {messages.length === 0 && (
-          <div className="text-center py-12">
-            <MessageCircle className="h-10 w-10 text-maternal-purple mx-auto mb-3 opacity-40" />
-            <p className="text-sm font-medium text-foreground mb-1">Welcome, Mama! 👋</p>
-            <p className="text-xs text-muted-foreground max-w-[200px] mx-auto">
+          <div className="text-center py-16">
+            <div className="w-12 h-12 rounded-2xl bg-maternal-purple-light flex items-center justify-center mx-auto mb-3">
+              <MessageCircle className="h-5 w-5 text-maternal-purple" />
+            </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Start the conversation</p>
+            <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
               Share your journey, ask questions, and support each other.
             </p>
           </div>
@@ -210,23 +206,23 @@ export function CommunityPage() {
             return (
               <motion.div
                 key={msg.id}
-                initial={{ opacity: 0, y: 8 }}
+                initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.9 }}
+                exit={{ opacity: 0, scale: 0.95 }}
                 className={`flex ${isOwn ? "justify-end" : "justify-start"}`}
               >
-                <div className={`max-w-[78%] px-4 py-2.5 rounded-2xl text-sm ${
+                <div className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm ${
                   isOwn
                     ? "gradient-maternal text-primary-foreground rounded-br-md"
                     : "bg-card text-card-foreground border border-border rounded-bl-md"
                 }`}>
                   {!isOwn && (
                     <p className="text-[10px] font-semibold mb-0.5 opacity-70">
-                      {getNameForUser(msg.user_id)} 🌸
+                      {getNameForUser(msg.user_id)}
                     </p>
                   )}
                   <p className="leading-relaxed">{msg.content}</p>
-                  <p className="text-[9px] opacity-50 mt-1">
+                  <p className="text-[9px] opacity-50 mt-1 text-right">
                     {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
@@ -244,13 +240,13 @@ export function CommunityPage() {
           onChange={e => setNewMsg(e.target.value)}
           onKeyDown={e => e.key === "Enter" && sendMessage()}
           placeholder="Share with the community..."
-          className="rounded-full bg-card border-border"
+          className="rounded-full bg-card border-border text-sm"
         />
         <Button
           onClick={sendMessage}
           disabled={!newMsg.trim() || sending}
           size="icon"
-          className="rounded-full gradient-maternal text-primary-foreground shrink-0"
+          className="rounded-full gradient-maternal text-primary-foreground shrink-0 h-10 w-10"
         >
           <Send className="h-4 w-4" />
         </Button>
@@ -261,13 +257,13 @@ export function CommunityPage() {
         <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-center font-display">
-              {displayName ? "Edit Display Name" : "Choose Your Display Name"} 🌸
+              {displayName ? "Edit Display Name" : "Choose Your Display Name"}
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground text-center">
             {displayName
               ? "Update your community display name."
-              : "Pick a name to show in the community. This can be a nickname for anonymity."}
+              : "Pick a nickname for the community. This keeps your identity private."}
           </p>
           <Input
             value={nameInput}
@@ -281,7 +277,7 @@ export function CommunityPage() {
             disabled={!nameInput.trim() || savingName}
             className="w-full gradient-maternal text-primary-foreground"
           >
-            {savingName ? "Saving..." : displayName ? "Update Name" : "Join Community 🎉"}
+            {savingName ? "Saving..." : displayName ? "Update" : "Join Community"}
           </Button>
         </DialogContent>
       </Dialog>
