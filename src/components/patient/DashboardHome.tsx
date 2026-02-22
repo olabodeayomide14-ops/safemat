@@ -242,8 +242,8 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
             <div className="flex-1 min-w-0">
               <p className="patient-section-title text-foreground">
                 Week {weeksPregnant ?? "—"}
-                {weeksPregnant && babySizes[weeksPregnant] &&
-                <span className="text-muted-foreground font-normal"> · 🍎 {babySizes[weeksPregnant]}</span>
+                {weeksPregnant && babySizes[weeksPregnant]
+
                 }
               </p>
               <p className="patient-caption text-muted-foreground mt-0.5">
