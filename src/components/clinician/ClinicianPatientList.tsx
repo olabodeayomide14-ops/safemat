@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 
 interface PatientItem {
   id: string;
+  patientDbId?: string;
   name: string;
   riskLevel: string;
   dueDate: string | null;
@@ -17,9 +18,10 @@ interface PatientItem {
 interface Props {
   patients: PatientItem[];
   onChat: (patientUserId: string, name: string) => void;
+  onViewDetails?: (patientDbId: string, patientUserId: string, name: string) => void;
 }
 
-export function ClinicianPatientList({ patients, onChat }: Props) {
+export function ClinicianPatientList({ patients, onChat, onViewDetails }: Props) {
   const [search, setSearch] = useState("");
   const [riskFilter, setRiskFilter] = useState<string>("all");
 
@@ -143,30 +145,52 @@ export function ClinicianPatientList({ patients, onChat }: Props) {
               </div>
 
               <div className="flex gap-2">
-                {p.riskLevel !== "low" ? (
-                  <Button
-                    onClick={() => onChat(p.patientUserId, p.name)}
-                    className="flex-1 gradient-maternal text-primary-foreground rounded-xl"
-                  >
-                    <Stethoscope className="h-4 w-4 mr-2" /> Review
-                  </Button>
+                {onViewDetails ? (
+                  <>
+                    <Button
+                      onClick={() => onViewDetails(p.patientDbId || p.id, p.patientUserId, p.name)}
+                      className={`flex-1 rounded-xl ${p.riskLevel !== "low" ? "gradient-maternal text-primary-foreground" : ""}`}
+                      variant={p.riskLevel === "low" ? "outline" : "default"}
+                    >
+                      <Eye className="h-4 w-4 mr-2" /> View Details
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => onChat(p.patientUserId, p.name)}
+                      className="rounded-xl shrink-0"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                    </Button>
+                  </>
                 ) : (
-                  <Button
-                    variant="outline"
-                    onClick={() => onChat(p.patientUserId, p.name)}
-                    className="flex-1 rounded-xl"
-                  >
-                    <Eye className="h-4 w-4 mr-2" /> View Details
-                  </Button>
+                  <>
+                    {p.riskLevel !== "low" ? (
+                      <Button
+                        onClick={() => onChat(p.patientUserId, p.name)}
+                        className="flex-1 gradient-maternal text-primary-foreground rounded-xl"
+                      >
+                        <Stethoscope className="h-4 w-4 mr-2" /> Review
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        onClick={() => onChat(p.patientUserId, p.name)}
+                        className="flex-1 rounded-xl"
+                      >
+                        <Eye className="h-4 w-4 mr-2" /> View Details
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={() => onChat(p.patientUserId, p.name)}
+                      className="rounded-xl shrink-0"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                    </Button>
+                  </>
                 )}
-                <Button
-                  variant="outline"
-                  size="icon"
-                  onClick={() => onChat(p.patientUserId, p.name)}
-                  className="rounded-xl shrink-0"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                </Button>
               </div>
             </div>
           ))}

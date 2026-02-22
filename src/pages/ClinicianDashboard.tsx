@@ -2,11 +2,12 @@ import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { toast } from "@/hooks/use-toast";
 import {
   Stethoscope, LogOut, Clock, XCircle, Settings,
-  Home, Users, AlertTriangle, BarChart3, MessageCircle, Sparkles,
-  Bell,
+  Home, Users, AlertTriangle, BarChart3, MessageCircle,
+  Bell, User, Moon, Sun, PhoneCall,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ClinicianChat } from "@/components/clinician/ClinicianChat";
@@ -17,9 +18,13 @@ import { ClinicianRecentActivity } from "@/components/clinician/ClinicianRecentA
 import { ClinicianAnalytics } from "@/components/clinician/ClinicianAnalytics";
 import { ClinicianQuickResources } from "@/components/clinician/ClinicianQuickResources";
 import { ClinicianMessages } from "@/components/clinician/ClinicianMessages";
+import { ClinicianPatientDetail } from "@/components/clinician/ClinicianPatientDetail";
+import { ClinicianProfile } from "@/components/clinician/ClinicianProfile";
+import { ClinicianHipaaRules } from "@/components/clinician/ClinicianHipaaRules";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import { useTheme } from "@/hooks/useTheme";
 
-type Section = "home" | "patients" | "alerts" | "analytics" | "messages" | "ai-summary" | "settings";
+type Section = "home" | "patients" | "alerts" | "analytics" | "messages" | "settings" | "profile" | "patient-detail" | "hipaa";
 
 interface AssignedPatient {
   id: string;
@@ -37,10 +42,13 @@ interface AssignedPatient {
 
 export default function ClinicianDashboard() {
   const { user, signOut } = useAuth();
+  const { isDark, toggle: toggleTheme } = useTheme("clinician");
   const [activeSection, setActiveSection] = useState<Section>("home");
+  const [previousSection, setPreviousSection] = useState<Section>("home");
   const [patients, setPatients] = useState<AssignedPatient[]>([]);
   const [selectedPatientUserId, setSelectedPatientUserId] = useState<string | null>(null);
   const [selectedPatientName, setSelectedPatientName] = useState<string>("");
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [clinicianProfile, setClinicianProfile] = useState<any>(null);
   const [profileLoading, setProfileLoading] = useState(true);
   const [recentMessages, setRecentMessages] = useState<any[]>([]);
@@ -90,7 +98,6 @@ export default function ClinicianDashboard() {
     const userIds = patientsData.map(p => p.user_id);
     const { data: profiles } = await supabase.from("profiles").select("user_id, full_name").in("user_id", userIds);
 
-    // Fetch recent messages
     const { data: msgs } = await supabase
       .from("chat_messages")
       .select("*")
@@ -116,21 +123,13 @@ export default function ClinicianDashboard() {
     setPatients(result);
   };
 
-  // Computed data
   const highRiskPatients = useMemo(() =>
     patients.filter(p => p.patient?.risk_level === "high" || p.latestCheckin?.risk_level === "high"),
     [patients]
   );
 
-  const mediumRiskCount = useMemo(() =>
-    patients.filter(p => p.patient?.risk_level === "medium").length,
-    [patients]
-  );
-
-  const lowRiskCount = useMemo(() =>
-    patients.filter(p => p.patient?.risk_level === "low").length,
-    [patients]
-  );
+  const mediumRiskCount = useMemo(() => patients.filter(p => p.patient?.risk_level === "medium").length, [patients]);
+  const lowRiskCount = useMemo(() => patients.filter(p => p.patient?.risk_level === "low").length, [patients]);
 
   const alertData = useMemo(() => highRiskPatients.map(p => {
     const checkinTime = p.latestCheckin?.created_at
@@ -149,11 +148,10 @@ export default function ClinicianDashboard() {
   }), [highRiskPatients]);
 
   const patientListData = useMemo(() => patients.map(p => {
-    const checkinAge = p.latestCheckin?.created_at
-      ? formatTimeAgo(new Date(p.latestCheckin.created_at))
-      : "N/A";
+    const checkinAge = p.latestCheckin?.created_at ? formatTimeAgo(new Date(p.latestCheckin.created_at)) : "N/A";
     return {
       id: p.id,
+      patientDbId: p.patient_id,
       name: p.profile?.full_name || "Patient",
       riskLevel: p.patient?.risk_level || "low",
       dueDate: p.patient?.due_date,
@@ -170,32 +168,14 @@ export default function ClinicianDashboard() {
       if (p.latestCheckin) {
         const time = formatTimeAgo(new Date(p.latestCheckin.created_at));
         if (p.latestCheckin.risk_level === "high") {
-          items.push({
-            icon: "alert" as const,
-            title: "High risk alert triggered",
-            description: `${p.profile?.full_name || "Patient"} reported severe symptoms`,
-            time,
-            date: new Date(p.latestCheckin.created_at),
-          });
+          items.push({ icon: "alert" as const, title: "High risk alert triggered", description: `${p.profile?.full_name || "Patient"} reported severe symptoms`, time, date: new Date(p.latestCheckin.created_at) });
         } else {
-          items.push({
-            icon: "checkin" as const,
-            title: "Check-in completed",
-            description: `${p.profile?.full_name || "Patient"} submitted health report`,
-            time,
-            date: new Date(p.latestCheckin.created_at),
-          });
+          items.push({ icon: "checkin" as const, title: "Check-in completed", description: `${p.profile?.full_name || "Patient"} submitted health report`, time, date: new Date(p.latestCheckin.created_at) });
         }
       }
     });
     recentMessages.forEach(m => {
-      items.push({
-        icon: "message" as const,
-        title: "New message received",
-        description: `${m.senderName} sent a message`,
-        time: formatTimeAgo(new Date(m.created_at)),
-        date: new Date(m.created_at),
-      });
+      items.push({ icon: "message" as const, title: "New message received", description: `${m.senderName} sent a message`, time: formatTimeAgo(new Date(m.created_at)), date: new Date(m.created_at) });
     });
     return items.sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, 8);
   }, [patients, recentMessages]);
@@ -211,9 +191,18 @@ export default function ClinicianDashboard() {
   );
 
   const openChat = (patientUserId: string, name: string) => {
+    setPreviousSection(activeSection);
     setSelectedPatientUserId(patientUserId);
     setSelectedPatientName(name);
     setActiveSection("messages");
+  };
+
+  const openPatientDetail = (patientDbId: string, patientUserId: string, name: string) => {
+    setPreviousSection(activeSection);
+    setSelectedPatientId(patientDbId);
+    setSelectedPatientUserId(patientUserId);
+    setSelectedPatientName(name);
+    setActiveSection("patient-detail");
   };
 
   // Loading state
@@ -274,14 +263,17 @@ export default function ClinicianDashboard() {
     );
   }
 
-  // Chat view
+  // Chat view - back goes to previous section
   if (activeSection === "messages" && selectedPatientUserId) {
     return (
       <div className="min-h-screen bg-background">
         <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-4">
           <div className="max-w-6xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="sm" onClick={() => { setSelectedPatientUserId(null); setActiveSection("home"); }}>← Back</Button>
+              <Button variant="ghost" size="sm" onClick={() => {
+                setSelectedPatientUserId(null);
+                setActiveSection(previousSection === "messages" ? "patients" : previousSection);
+              }}>← Back</Button>
               <h1 className="text-base font-display font-bold text-foreground truncate">Chat with {selectedPatientName}</h1>
             </div>
           </div>
@@ -293,15 +285,64 @@ export default function ClinicianDashboard() {
     );
   }
 
+  // Patient detail view
+  if (activeSection === "patient-detail" && selectedPatientId) {
+    return (
+      <div className="min-h-screen bg-background pb-20">
+        <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-3">
+          <div className="max-w-3xl mx-auto flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
+              <Stethoscope className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <span className="font-display font-bold text-foreground text-base">Patient Details</span>
+          </div>
+        </header>
+        <div className="max-w-3xl mx-auto px-4 py-4">
+          <ClinicianPatientDetail
+            patientId={selectedPatientId}
+            patientUserId={selectedPatientUserId || ""}
+            patientName={selectedPatientName}
+            onBack={() => {
+              setSelectedPatientId(null);
+              setActiveSection(previousSection === "patient-detail" ? "patients" : previousSection);
+            }}
+            onChat={openChat}
+            onCall={(userId, name) => {
+              toast({ title: "Call feature", description: `Initiating call with ${name}...` });
+            }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // HIPAA rules page
+  if (activeSection === "hipaa") {
+    return (
+      <div className="min-h-screen bg-background pb-20">
+        <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-3">
+          <div className="max-w-3xl mx-auto flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
+              <Stethoscope className="w-4 h-4 text-primary-foreground" />
+            </div>
+            <span className="font-display font-bold text-foreground text-base">SafeMat</span>
+          </div>
+        </header>
+        <div className="max-w-3xl mx-auto px-4 py-4">
+          <ClinicianHipaaRules onBack={() => setActiveSection("profile")} />
+        </div>
+      </div>
+    );
+  }
+
   const today = new Date();
   const greeting = today.getHours() < 12 ? "Good Morning" : today.getHours() < 17 ? "Good Afternoon" : "Good Evening";
 
-  // Bottom nav items
   const navItems = [
     { id: "home" as Section, icon: Home, label: "Home" },
     { id: "patients" as Section, icon: Users, label: "Patients" },
     { id: "alerts" as Section, icon: AlertTriangle, label: "Alerts" },
-    { id: "analytics" as Section, icon: BarChart3, label: "Analytics" },
+    { id: "profile" as Section, icon: User, label: "Profile" },
     { id: "settings" as Section, icon: Settings, label: "Settings" },
   ];
 
@@ -317,6 +358,13 @@ export default function ClinicianDashboard() {
             <span className="font-display font-bold text-foreground text-base">SafeMat</span>
           </div>
           <div className="flex items-center gap-2">
+            <button
+              onClick={toggleTheme}
+              className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center hover:bg-muted transition-colors"
+              title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              {isDark ? <Sun className="h-4 w-4 text-muted-foreground" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
+            </button>
             <button className="relative w-9 h-9 rounded-xl bg-secondary flex items-center justify-center hover:bg-muted transition-colors">
               <Bell className="h-4 w-4 text-muted-foreground" />
               {highRiskPatients.length > 0 && (
@@ -338,7 +386,6 @@ export default function ClinicianDashboard() {
 
           {activeSection === "home" && (
             <div className="space-y-6">
-              {/* Greeting banner */}
               <div className="gradient-maternal rounded-2xl p-5 text-white">
                 <div className="flex items-start justify-between">
                   <div>
@@ -355,70 +402,62 @@ export default function ClinicianDashboard() {
                   </div>
                 </div>
               </div>
-
-              {/* Priority Alerts */}
-              <ClinicianPriorityAlerts alerts={alertData} onReview={openChat} />
-
-              {/* Overview */}
-              <ClinicianOverview
-                totalPatients={patients.length}
-                highRisk={highRiskPatients.length}
-                pendingReviews={highRiskPatients.length}
-              />
-
-              {/* Recent Activity */}
+              <ClinicianPriorityAlerts alerts={alertData} onReview={(userId, name) => {
+                const p = patients.find(pt => pt.patient?.user_id === userId);
+                if (p) openPatientDetail(p.patient_id, userId, name);
+                else openChat(userId, name);
+              }} />
+              <ClinicianOverview totalPatients={patients.length} highRisk={highRiskPatients.length} pendingReviews={highRiskPatients.length} />
               <ClinicianRecentActivity activities={activityData} />
-
-              {/* Quick Resources */}
               <ClinicianQuickResources />
-
-              {/* Recent Messages */}
-              <ClinicianMessages
-                messages={messagesData}
-                onViewAll={() => setActiveSection("messages")}
-                onReply={openChat}
-              />
+              <ClinicianMessages messages={messagesData} onViewAll={() => setActiveSection("messages")} onReply={openChat} />
             </div>
           )}
 
           {activeSection === "patients" && (
-            <ClinicianPatientList patients={patientListData} onChat={openChat} />
+            <ClinicianPatientList
+              patients={patientListData}
+              onChat={openChat}
+              onViewDetails={(patientDbId, patientUserId, name) => openPatientDetail(patientDbId, patientUserId, name)}
+            />
           )}
 
           {activeSection === "alerts" && (
             <div>
               <h2 className="text-lg font-display font-bold text-foreground mb-4">Priority Alerts</h2>
-              <ClinicianPriorityAlerts alerts={alertData} onReview={openChat} />
-            </div>
-          )}
-
-          {activeSection === "analytics" && (
-            <div className="space-y-6">
-              <ClinicianAnalytics
-                highRisk={highRiskPatients.length}
-                mediumRisk={mediumRiskCount}
-                lowRisk={lowRiskCount}
-                totalPatients={patients.length}
-              />
-              <ClinicianOverview
-                totalPatients={patients.length}
-                highRisk={highRiskPatients.length}
-                pendingReviews={highRiskPatients.length}
-              />
+              <ClinicianPriorityAlerts alerts={alertData} onReview={(userId, name) => {
+                const p = patients.find(pt => pt.patient?.user_id === userId);
+                if (p) openPatientDetail(p.patient_id, userId, name);
+                else openChat(userId, name);
+              }} />
             </div>
           )}
 
           {activeSection === "messages" && !selectedPatientUserId && (
-            <ClinicianMessages
-              messages={messagesData}
-              onViewAll={() => {}}
-              onReply={openChat}
-            />
+            <ClinicianMessages messages={messagesData} onViewAll={() => {}} onReply={openChat} />
+          )}
+
+          {activeSection === "profile" && (
+            <ClinicianProfile onOpenHipaa={() => setActiveSection("hipaa")} />
           )}
 
           {activeSection === "settings" && (
-            <div className="max-w-lg">
-              <h3 className="text-lg font-display font-bold text-foreground mb-4">Notification Settings</h3>
+            <div className="max-w-lg space-y-4">
+              <h3 className="text-lg font-display font-bold text-foreground mb-4">Settings</h3>
+
+              {/* Theme Toggle */}
+              <div className="bg-card rounded-xl p-4 border border-border flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {isDark ? <Moon className="h-5 w-5 text-primary" /> : <Sun className="h-5 w-5 text-muted-foreground" />}
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Dark Mode</p>
+                    <p className="text-xs text-muted-foreground">Toggle dark mode for clinician interface</p>
+                  </div>
+                </div>
+                <Switch checked={isDark} onCheckedChange={toggleTheme} />
+              </div>
+
+              <h4 className="text-sm font-semibold text-foreground mt-4">Notification Settings</h4>
               <NotificationSettings role="clinician" />
             </div>
           )}
@@ -433,12 +472,12 @@ export default function ClinicianDashboard() {
             return (
               <button
                 key={id}
-                onClick={() => { setActiveSection(id); setSelectedPatientUserId(null); }}
+                onClick={() => { setActiveSection(id); setSelectedPatientUserId(null); setSelectedPatientId(null); }}
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl transition-colors ${
                   isActive ? "text-primary" : "text-muted-foreground"
                 }`}
               >
-                <div className={`relative ${isActive ? "" : ""}`}>
+                <div className="relative">
                   <Icon className="h-5 w-5" />
                   {id === "alerts" && highRiskPatients.length > 0 && (
                     <span className="absolute -top-1 -right-2 w-4 h-4 bg-destructive text-destructive-foreground rounded-full text-[8px] font-bold flex items-center justify-center">
