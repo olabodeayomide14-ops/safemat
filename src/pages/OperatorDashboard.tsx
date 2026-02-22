@@ -170,7 +170,7 @@ export default function OperatorDashboard() {
           {[
             { id: "overview" as const, icon: BarChart3, label: "Overview" },
             { id: "hospitals" as const, icon: Building2, label: `Hospitals${stats.pendingHospitals ? ` (${stats.pendingHospitals})` : ""}` },
-            { id: "clinicians" as const, icon: Stethoscope, label: `Clinicians${stats.pendingClinicians ? ` (${stats.pendingClinicians})` : ""}` },
+            { id: "clinicians" as const, icon: Stethoscope, label: `Clinicians/Midwives${stats.pendingClinicians ? ` (${stats.pendingClinicians})` : ""}` },
             { id: "assign" as const, icon: UserPlus, label: "Assign" },
             { id: "users" as const, icon: Users, label: "Users" },
           ].map(({ id, icon: Icon, label }) => (
@@ -320,11 +320,11 @@ export default function OperatorDashboard() {
         {/* CLINICIANS */}
         {activeSection === "clinicians" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <h3 className="text-lg font-semibold text-foreground mb-4">All Clinicians</h3>
+            <h3 className="text-lg font-semibold text-foreground mb-4">All Clinicians/Midwives</h3>
             {clinicians.length === 0 ? (
               <div className="bg-card rounded-xl p-12 border border-border text-center">
                 <Stethoscope className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">No clinician applications yet</p>
+                <p className="text-muted-foreground">No clinician/midwife applications yet</p>
               </div>
             ) : (
               <div className="space-y-3">

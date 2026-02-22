@@ -22,13 +22,13 @@ type RoleOption = "patient" | "hospital" | "clinician" | "operator";
 const SIGNUP_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
   { id: "patient", label: "Patient", icon: Heart, description: "Expectant mother" },
   { id: "hospital", label: "Hospital", icon: Building2, description: "Hospital admin" },
-  { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
+  { id: "clinician", label: "Clinician/Midwife", icon: Stethoscope, description: "Healthcare provider" },
 ];
 
 const LOGIN_ROLES: { id: RoleOption; label: string; icon: any; description: string }[] = [
   { id: "patient", label: "Patient", icon: Heart, description: "Expectant mother" },
-  { id: "hospital", label: "Hospital", icon: Building2, description: "Hospital admin" },
-  { id: "clinician", label: "Clinician", icon: Stethoscope, description: "Healthcare provider" },
+  { id: "hospital", label: "Hospital", icon: Building2, description: "Admin or Doctor" },
+  { id: "clinician", label: "Clinician/Midwife", icon: Stethoscope, description: "Healthcare provider" },
   { id: "operator", label: "Operator", icon: Shield, description: "Super-admin" },
 ];
 
@@ -243,7 +243,7 @@ export default function AuthPage() {
         const messages: Record<string, string> = {
           patient: "Your account has been created. Complete your profile to get started.",
           hospital: "Your hospital registration is pending operator review.",
-          clinician: "Your application is pending verification. You'll be notified within 24 hours.",
+          clinician: "Your clinician/midwife application is pending verification. You'll be notified within 24 hours.",
         };
 
         toast({
@@ -395,12 +395,12 @@ export default function AuthPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>Registration # *</Label>
+                    <Label>Registration Number *</Label>
                     <Input value={hospitalRegNumber} onChange={e => setHospitalRegNumber(e.target.value)} placeholder="REG-XXXXX" className="mt-1" required />
                   </div>
                   <div>
-                    <Label>License # *</Label>
-                    <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License #" className="mt-1" required />
+                    <Label>License Number *</Label>
+                    <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License number" className="mt-1" required />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
@@ -440,10 +440,10 @@ export default function AuthPage() {
             {/* Clinician Fields */}
             {!isLogin && selectedRole === "clinician" && (
               <div className="space-y-3 pt-3 border-t border-border">
-                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Professional Information</p>
+                <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Professional Information (Clinician/Midwife)</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <Label>License # *</Label>
+                    <Label>License Number *</Label>
                     <Input value={clinicianLicense} onChange={e => setClinicianLicense(e.target.value)} placeholder="License number" className="mt-1" required />
                   </div>
                   <div>
