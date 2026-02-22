@@ -5,7 +5,8 @@ import { PatientData } from "@/pages/PatientDashboard";
 import { 
   Heart, Activity, Phone, Sparkles, ChevronRight, 
   AlertTriangle, Clock, Baby, BookOpen,
-  Thermometer, Droplets, Settings, Bell, Shield
+  Thermometer, Droplets, Settings, Bell, Shield,
+  Calendar, Trophy, Flame, Crown
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -51,6 +52,9 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const [educationArticles, setEducationArticles] = useState<any[]>([]);
   const [showDangerSigns, setShowDangerSigns] = useState(false);
   const [showEducation, setShowEducation] = useState(false);
+  const [nextAppointment, setNextAppointment] = useState<any>(null);
+  const [totalPoints, setTotalPoints] = useState(0);
+  const [checkinStreak, setCheckinStreak] = useState(0);
 
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || "Mama";
   const monthYear = new Date().toISOString().slice(0, 7);
@@ -66,6 +70,8 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
       fetchDoctor();
       fetchCallUsage();
       fetchEducation();
+      fetchNextAppointment();
+      fetchGamification();
     }
   }, [patient]);
 
@@ -122,6 +128,35 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         .from("profiles").select("full_name").eq("user_id", data.clinician_id).maybeSingle();
       setDoctorName(profile?.full_name || "Your Doctor/Midwife");
     }
+  };
+
+  const fetchNextAppointment = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("appointments")
+      .select("*")
+      .eq("user_id", user.id)
+      .gte("appointment_date", new Date().toISOString())
+      .order("appointment_date", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (data) setNextAppointment(data);
+  };
+
+  const fetchGamification = async () => {
+    if (!user) return;
+    const { data: points } = await supabase
+      .from("points_ledger")
+      .select("points")
+      .eq("user_id", user.id);
+    setTotalPoints((points || []).reduce((s, r) => s + r.points, 0));
+    const { data: streak } = await supabase
+      .from("streaks")
+      .select("current_streak")
+      .eq("user_id", user.id)
+      .eq("streak_type", "checkin")
+      .maybeSingle();
+    setCheckinStreak(streak?.current_streak || 0);
   };
 
   const fetchCallUsage = async () => {
@@ -262,6 +297,39 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
           <QuickAction icon={Thermometer} label="Vitals" color="bg-maternal-purple-light" iconColor="text-maternal-purple" onClick={() => onNavigate("vitals")} />
           <QuickAction icon={Sparkles} label="Ask AI" color="bg-maternal-green-light" iconColor="text-accent" onClick={() => onNavigate("ai")} />
           <QuickAction icon={Phone} label="Call Doc" color="bg-destructive/8" iconColor="text-destructive" onClick={() => setShowCallModal(true)} />
+        </motion.div>
+
+        {/* Gamification & Next Appointment Row */}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}
+          className="grid grid-cols-2 gap-3"
+        >
+          <button onClick={() => onNavigate("rewards")} className="bg-card rounded-2xl border border-border p-3.5 text-left hover-lift active:scale-[0.98]">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Flame className="h-4 w-4 text-destructive" />
+              <span className="text-[10px] font-semibold text-muted-foreground">Streak</span>
+            </div>
+            <p className="text-xl font-display font-bold text-foreground">{checkinStreak}</p>
+            <p className="text-[9px] text-muted-foreground">days · {totalPoints} pts</p>
+          </button>
+          <button onClick={() => onNavigate("appointments")} className="bg-card rounded-2xl border border-border p-3.5 text-left hover-lift active:scale-[0.98]">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Calendar className="h-4 w-4 text-primary" />
+              <span className="text-[10px] font-semibold text-muted-foreground">Next Visit</span>
+            </div>
+            {nextAppointment ? (
+              <>
+                <p className="text-sm font-semibold text-foreground truncate">{nextAppointment.title}</p>
+                <p className="text-[9px] text-muted-foreground">
+                  {new Date(nextAppointment.appointment_date).toLocaleDateString([], { month: "short", day: "numeric" })}
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="text-sm font-medium text-muted-foreground">None set</p>
+                <p className="text-[9px] text-primary">Tap to add →</p>
+              </>
+            )}
+          </button>
         </motion.div>
 
         {/* Recent Stats */}

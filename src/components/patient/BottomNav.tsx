@@ -1,9 +1,10 @@
-import { Home, Stethoscope, MessageCircle, User } from "lucide-react";
+import { Home, Stethoscope, MessageCircle, Trophy, User } from "lucide-react";
 
 const tabs = [
   { id: "home", icon: Home, label: "Home" },
   { id: "chat", icon: Stethoscope, label: "Doctor" },
   { id: "community", icon: MessageCircle, label: "Mamas" },
+  { id: "rewards", icon: Trophy, label: "Rewards" },
   { id: "profile", icon: User, label: "Me" },
 ];
 
