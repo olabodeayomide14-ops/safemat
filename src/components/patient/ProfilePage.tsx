@@ -19,7 +19,7 @@ export function ProfilePage({ patient }: ProfilePageProps) {
   const [showPrivacy, setShowPrivacy] = useState(false);
 
   return (
-    <div className="max-w-md mx-auto px-4 pt-6 pb-24">
+    <div className="patient-content patient-safe-bottom pt-6">
       <h2 className="text-lg font-display font-bold text-foreground mb-5">My Profile</h2>
 
       {/* Avatar & Name */}
