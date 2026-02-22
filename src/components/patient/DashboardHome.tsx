@@ -4,13 +4,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { PatientData } from "@/pages/PatientDashboard";
 import { 
   Heart, Activity, Phone, Sparkles, ChevronRight, 
-  AlertTriangle, Clock, Baby, Sun, Moon, BookOpen,
-  Thermometer, Droplets
+  AlertTriangle, Clock, Baby, BookOpen,
+  Thermometer, Droplets, Settings, Bell, Shield
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { CallDoctorModal } from "./CallDoctorModal";
-import { useTheme } from "@/hooks/useTheme";
 
 interface DashboardHomeProps {
   patient: PatientData | null;
@@ -29,11 +28,19 @@ const DANGER_SIGNS = [
   "Seizures or convulsions",
 ];
 
-// Education articles now fetched from database
+const babySizes: Record<number, string> = {
+  4: "poppy seed", 5: "sesame seed", 6: "lentil", 7: "blueberry", 8: "raspberry",
+  9: "cherry", 10: "strawberry", 11: "fig", 12: "lime", 13: "peach",
+  14: "lemon", 15: "apple", 16: "avocado", 17: "pear", 18: "bell pepper",
+  19: "mango", 20: "banana", 21: "carrot", 22: "papaya", 23: "grapefruit",
+  24: "corn", 25: "cauliflower", 26: "lettuce", 27: "eggplant", 28: "coconut",
+  29: "butternut squash", 30: "cabbage", 31: "coconut", 32: "jicama",
+  33: "pineapple", 34: "cantaloupe", 35: "honeydew", 36: "romaine lettuce",
+  37: "winter melon", 38: "pumpkin", 39: "watermelon", 40: "watermelon",
+};
 
 export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardHomeProps) {
   const { user } = useAuth();
-  const { isDark, toggle: toggleTheme } = useTheme();
   const [dailyInsight, setDailyInsight] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
   const [latestCheckin, setLatestCheckin] = useState<any>(null);
@@ -51,17 +58,6 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const daysRemaining = weeksPregnant ? (40 - weeksPregnant) * 7 : null;
   const progressPct = weeksPregnant ? Math.min((weeksPregnant / 40) * 100, 100) : 0;
 
-  const babySizes: Record<number, string> = {
-    4: "poppy seed", 5: "sesame seed", 6: "lentil", 7: "blueberry", 8: "raspberry",
-    9: "cherry", 10: "strawberry", 11: "fig", 12: "lime", 13: "peach",
-    14: "lemon", 15: "apple", 16: "avocado", 17: "pear", 18: "bell pepper",
-    19: "mango", 20: "banana", 21: "carrot", 22: "papaya", 23: "grapefruit",
-    24: "corn", 25: "cauliflower", 26: "lettuce", 27: "eggplant", 28: "coconut",
-    29: "butternut squash", 30: "cabbage", 31: "coconut", 32: "jicama",
-    33: "pineapple", 34: "cantaloupe", 35: "honeydew", 36: "romaine lettuce",
-    37: "winter melon", 38: "pumpkin", 39: "watermelon", 40: "watermelon",
-  };
-
   useEffect(() => {
     if (patient) {
       fetchDailyInsight();
@@ -75,7 +71,6 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
 
   const fetchEducation = async () => {
     const { data } = await supabase.from("education_articles").select("*").eq("published", true).order("pregnancy_week", { ascending: true });
-    // Filter to articles relevant to current week (±3 weeks) or show all if no week
     if (data) {
       if (weeksPregnant) {
         const relevant = data.filter((a: any) => Math.abs(a.pregnancy_week - weeksPregnant) <= 3);
@@ -104,41 +99,27 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const fetchLatestCheckin = async () => {
     if (!patient) return;
     const { data } = await supabase
-      .from("health_checkins")
-      .select("*")
-      .eq("patient_id", patient.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .from("health_checkins").select("*").eq("patient_id", patient.id)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (data) setLatestCheckin(data);
   };
 
   const fetchLatestVitals = async () => {
     if (!patient) return;
     const { data } = await supabase
-      .from("vitals")
-      .select("*")
-      .eq("patient_id", patient.id)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .from("vitals").select("*").eq("patient_id", patient.id)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
     if (data) setLatestVitals(data);
   };
 
   const fetchDoctor = async () => {
     if (!patient) return;
     const { data } = await supabase
-      .from("clinician_assignments")
-      .select("clinician_id")
-      .eq("patient_id", patient.id)
-      .limit(1)
-      .maybeSingle();
+      .from("clinician_assignments").select("clinician_id").eq("patient_id", patient.id)
+      .limit(1).maybeSingle();
     if (data) {
       const { data: profile } = await supabase
-        .from("profiles")
-        .select("full_name")
-        .eq("user_id", data.clinician_id)
-        .maybeSingle();
+        .from("profiles").select("full_name").eq("user_id", data.clinician_id).maybeSingle();
       setDoctorName(profile?.full_name || "Your Doctor/Midwife");
     }
   };
@@ -146,18 +127,10 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const fetchCallUsage = async () => {
     if (!patient) return;
     const { count } = await supabase
-      .from("call_usage")
-      .select("*", { count: "exact", head: true })
-      .eq("patient_id", patient.id)
-      .eq("month_year", monthYear);
+      .from("call_usage").select("*", { count: "exact", head: true })
+      .eq("patient_id", patient.id).eq("month_year", monthYear);
     setCallsUsed(count || 0);
   };
-
-  const riskColor = patient?.risk_level === "high"
-    ? "bg-destructive/12 text-destructive border-destructive/20"
-    : patient?.risk_level === "medium"
-    ? "bg-maternal-amber-light text-maternal-amber border-maternal-amber/20"
-    : "bg-maternal-green-light text-accent border-accent/20";
 
   const trimmedInsight = dailyInsight
     ? dailyInsight.split(/[.!]/).filter(Boolean).slice(0, 2).join(". ").trim() + "."
@@ -168,75 +141,84 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
     : null;
 
   return (
-    <div className="max-w-md mx-auto pb-24 space-y-4">
-      {/* Greeting with gradient background + theme toggle */}
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="gradient-maternal rounded-b-3xl px-5 pt-6 pb-5"
-      >
+    <div className="max-w-md mx-auto pb-24">
+      {/* Sticky Header */}
+      <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-display font-bold text-primary-foreground">Hi, {userName}</h1>
-            <p className="text-xs text-primary-foreground/70 mt-0.5">
-              {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}
+            <h1 className="text-lg font-display font-bold text-foreground">Hi, {userName} 👋</h1>
+            <p className="text-[10px] text-muted-foreground">
+              {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
             </p>
           </div>
           <div className="flex items-center gap-2">
             {patient?.risk_level && (
-              <span className="text-[10px] px-2.5 py-1 rounded-full font-semibold bg-primary-foreground/20 text-primary-foreground border border-primary-foreground/15">
-                {patient.risk_level === "high" ? "High Risk" : patient.risk_level === "medium" ? "Medium Risk" : "Low Risk"}
+              <span className={`text-[9px] px-2 py-0.5 rounded-full font-semibold ${
+                patient.risk_level === "high" ? "bg-destructive/12 text-destructive" :
+                patient.risk_level === "medium" ? "bg-maternal-amber-light text-maternal-amber" :
+                "bg-maternal-green-light text-accent"
+              }`}>
+                {patient.risk_level === "high" ? "High" : patient.risk_level === "medium" ? "Med" : "Low"}
               </span>
             )}
-            <button
-              onClick={toggleTheme}
-              className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center hover:bg-primary-foreground/30 transition-colors"
-              aria-label="Toggle theme"
-            >
-              {isDark ? <Sun className="h-4 w-4 text-primary-foreground" /> : <Moon className="h-4 w-4 text-primary-foreground" />}
+            <button onClick={() => onNavigate("profile")} className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center hover:bg-muted transition-colors" aria-label="Settings">
+              <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
         </div>
-      </motion.div>
+      </div>
 
-      <div className="px-4 space-y-4">
-        {/* Pregnancy Progress */}
+      <div className="px-4 pt-4 space-y-4">
+        {/* Pregnancy Progress Card - Flo-inspired circle */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="bg-card rounded-2xl border border-border p-4 shadow-sm"
+          className="bg-card rounded-2xl border border-border p-5 shadow-sm"
         >
-          <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl gradient-maternal flex items-center justify-center shadow-maternal shrink-0">
-              <span className="text-2xl font-display font-bold text-primary-foreground">
-                {weeksPregnant ?? "—"}
-              </span>
+          <div className="flex items-center gap-5">
+            {/* Circular progress */}
+            <div className="relative w-20 h-20 shrink-0">
+              <svg viewBox="0 0 80 80" className="w-20 h-20 -rotate-90">
+                <circle cx="40" cy="40" r="34" fill="none" stroke="hsl(var(--muted))" strokeWidth="6" />
+                <circle
+                  cx="40" cy="40" r="34" fill="none"
+                  stroke="url(#progressGrad)"
+                  strokeWidth="6"
+                  strokeLinecap="round"
+                  strokeDasharray={`${progressPct * 2.136} ${213.6 - progressPct * 2.136}`}
+                />
+                <defs>
+                  <linearGradient id="progressGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stopColor="hsl(var(--primary))" />
+                    <stop offset="100%" stopColor="hsl(var(--accent))" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl font-display font-bold text-foreground leading-none">{weeksPregnant ?? "—"}</span>
+                <span className="text-[9px] text-muted-foreground">weeks</span>
+              </div>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-sm font-semibold text-foreground">
-                  Week {weeksPregnant ?? "—"}
-                </span>
+              <p className="text-sm font-semibold text-foreground">
+                Week {weeksPregnant ?? "—"}
                 {weeksPregnant && babySizes[weeksPregnant] && (
-                  <span className="text-xs text-muted-foreground truncate">
-                    · Baby is a {babySizes[weeksPregnant]}
-                  </span>
+                  <span className="text-muted-foreground font-normal"> · 🍎 {babySizes[weeksPregnant]}</span>
                 )}
-              </div>
-              <div className="mt-2 bg-muted rounded-full h-1.5 overflow-hidden">
-                <motion.div
-                  className="h-full rounded-full gradient-maternal"
-                  initial={{ width: 0 }}
-                  animate={{ width: `${progressPct}%` }}
-                  transition={{ duration: 0.8, ease: "easeOut" }}
-                />
-              </div>
-              <div className="flex justify-between mt-1">
-                <span className="text-[10px] text-muted-foreground">
-                  {daysRemaining != null ? `${daysRemaining} days to go` : "Set your due date"}
-                </span>
-                <span className="text-[10px] text-muted-foreground">{Math.round(progressPct)}%</span>
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {daysRemaining != null ? `${daysRemaining} days until due date` : "Set your due date in profile"}
+              </p>
+              <div className="mt-2 flex items-center gap-2">
+                <div className="flex-1 bg-muted rounded-full h-1.5 overflow-hidden">
+                  <motion.div
+                    className="h-full rounded-full gradient-maternal"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${progressPct}%` }}
+                    transition={{ duration: 0.8, ease: "easeOut" }}
+                  />
+                </div>
+                <span className="text-[10px] text-muted-foreground font-medium">{Math.round(progressPct)}%</span>
               </div>
             </div>
           </div>
@@ -246,11 +228,11 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
+          transition={{ delay: 0.05 }}
           className="bg-maternal-green-light rounded-2xl px-4 py-3 border border-accent/15"
         >
           <div className="flex items-start gap-3">
-            <div className="w-8 h-8 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 mt-0.5">
+            <div className="w-9 h-9 rounded-xl bg-accent/15 flex items-center justify-center shrink-0">
               <Sparkles className="h-4 w-4 text-accent" />
             </div>
             <div className="flex-1 min-w-0">
@@ -264,12 +246,46 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
           </div>
         </motion.div>
 
-        {/* Check-in CTA */}
+        {/* Quick Action Grid - Flo-inspired */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.15 }}
+          transition={{ delay: 0.1 }}
+          className="grid grid-cols-4 gap-3"
         >
+          <QuickAction icon={Activity} label="Check-in" color="bg-maternal-coral-light" iconColor="text-primary" onClick={() => onNavigate("checkin")} />
+          <QuickAction icon={Thermometer} label="Vitals" color="bg-maternal-purple-light" iconColor="text-maternal-purple" onClick={() => onNavigate("vitals")} />
+          <QuickAction icon={Sparkles} label="Ask AI" color="bg-maternal-green-light" iconColor="text-accent" onClick={() => onNavigate("ai")} />
+          <QuickAction icon={Phone} label="Call Doc" color="bg-destructive/8" iconColor="text-destructive" onClick={() => setShowCallModal(true)} />
+        </motion.div>
+
+        {/* Recent Stats */}
+        {(latestCheckin || latestVitals) && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.15 }}
+          >
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent</p>
+            <div className="grid grid-cols-2 gap-3">
+              {latestCheckin && (
+                <>
+                  <StatMini icon={Heart} label="Wellbeing" value={`${latestCheckin.wellbeing_score}/5`} iconColor="text-primary" />
+                  <StatMini icon={Baby} label="Movement" value={latestCheckin.fetal_movement || "N/A"} iconColor="text-accent" />
+                </>
+              )}
+              {latestVitals?.bp_systolic && (
+                <StatMini icon={Droplets} label="BP" value={`${latestVitals.bp_systolic}/${latestVitals.bp_diastolic}`} iconColor="text-maternal-purple" />
+              )}
+              {latestVitals?.temperature && (
+                <StatMini icon={Thermometer} label="Temp" value={`${latestVitals.temperature}°C`} iconColor="text-maternal-amber" />
+              )}
+            </div>
+          </motion.div>
+        )}
+
+        {/* Check-in CTA */}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <button
             onClick={() => onNavigate("checkin")}
             className="w-full bg-card rounded-2xl border border-border p-4 flex items-center gap-3 hover:shadow-sm transition-shadow active:scale-[0.99]"
@@ -287,92 +303,25 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
           </button>
         </motion.div>
 
-        {/* Quick Stats: Wellbeing, Movement, Vitals */}
-        {(latestCheckin || latestVitals) && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="grid grid-cols-2 gap-3"
-          >
-            {latestCheckin && (
-              <>
-                <div className="bg-card rounded-2xl p-3.5 border border-border">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Heart className="h-3.5 w-3.5 text-primary" />
-                    <span className="text-[10px] text-muted-foreground font-medium">Wellbeing</span>
-                  </div>
-                  <p className="text-xl font-display font-bold text-foreground">
-                    {latestCheckin.wellbeing_score}<span className="text-xs font-normal text-muted-foreground">/5</span>
-                  </p>
-                </div>
-                <div className="bg-card rounded-2xl p-3.5 border border-border">
-                  <div className="flex items-center gap-2 mb-1.5">
-                    <Baby className="h-3.5 w-3.5 text-accent" />
-                    <span className="text-[10px] text-muted-foreground font-medium">Movement</span>
-                  </div>
-                  <p className="text-sm font-semibold text-foreground capitalize mt-0.5">
-                    {latestCheckin.fetal_movement || "N/A"}
-                  </p>
-                </div>
-              </>
-            )}
-            {latestVitals && (
-              <>
-                {latestVitals.bp_systolic && (
-                  <div className="bg-card rounded-2xl p-3.5 border border-border">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <Droplets className="h-3.5 w-3.5 text-maternal-purple" />
-                      <span className="text-[10px] text-muted-foreground font-medium">Blood Pressure</span>
-                    </div>
-                    <p className="text-lg font-display font-bold text-foreground">
-                      {latestVitals.bp_systolic}<span className="text-xs font-normal text-muted-foreground">/{latestVitals.bp_diastolic}</span>
-                    </p>
-                  </div>
-                )}
-                {latestVitals.temperature && (
-                  <div className="bg-card rounded-2xl p-3.5 border border-border">
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <Thermometer className="h-3.5 w-3.5 text-maternal-amber" />
-                      <span className="text-[10px] text-muted-foreground font-medium">Temperature</span>
-                    </div>
-                    <p className="text-lg font-display font-bold text-foreground">
-                      {latestVitals.temperature}<span className="text-xs font-normal text-muted-foreground">°C</span>
-                    </p>
-                  </div>
-                )}
-              </>
-            )}
-          </motion.div>
-        )}
-
         {/* Education Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.22 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }}>
           <button
             onClick={() => setShowEducation(!showEducation)}
             className="w-full bg-maternal-purple-light rounded-2xl border border-maternal-purple/15 p-3.5 flex items-center gap-3 text-left"
           >
-            <div className="w-8 h-8 rounded-xl bg-maternal-purple/15 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-maternal-purple/15 flex items-center justify-center shrink-0">
               <BookOpen className="h-4 w-4 text-maternal-purple" />
             </div>
             <div className="flex-1">
               <p className="text-xs font-semibold text-foreground">Pregnancy Education</p>
-              <p className="text-[10px] text-muted-foreground">Guides, tips & resources for every stage</p>
+              <p className="text-[10px] text-muted-foreground">Guides & tips for every stage</p>
             </div>
             <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${showEducation ? "rotate-90" : ""}`} />
           </button>
           {showEducation && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              className="mt-2 space-y-2"
-            >
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2 space-y-2">
               {educationArticles.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">No education articles available yet. Check back soon!</p>
+                <p className="text-xs text-muted-foreground p-3">No education articles available yet.</p>
               ) : (
                 educationArticles.map((article: any) => (
                   <div key={article.id} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
@@ -395,16 +344,12 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         </motion.div>
 
         {/* Danger Signs */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.25 }}
-        >
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
           <button
             onClick={() => setShowDangerSigns(!showDangerSigns)}
             className="w-full bg-destructive/8 rounded-2xl border border-destructive/15 p-3.5 flex items-center gap-3 text-left"
           >
-            <div className="w-8 h-8 rounded-xl bg-destructive/12 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-destructive/12 flex items-center justify-center shrink-0">
               <AlertTriangle className="h-4 w-4 text-destructive" />
             </div>
             <div className="flex-1">
@@ -414,11 +359,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
             <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${showDangerSigns ? "rotate-90" : ""}`} />
           </button>
           {showDangerSigns && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              className="mt-2 bg-card rounded-2xl border border-border p-4 space-y-2"
-            >
+            <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2 bg-card rounded-2xl border border-border p-4 space-y-2">
               <p className="text-[10px] text-destructive font-semibold uppercase tracking-wide mb-2">
                 Go to the hospital immediately if you experience:
               </p>
@@ -430,7 +371,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               ))}
               <div className="pt-2 border-t border-border mt-3">
                 <p className="text-[10px] text-muted-foreground">
-                  If in doubt, always contact your healthcare provider. It's better to check than to wait.
+                  If in doubt, always contact your healthcare provider.
                 </p>
               </div>
             </motion.div>
@@ -459,6 +400,31 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         callsUsed={callsUsed}
         maxCalls={1}
       />
+    </div>
+  );
+}
+
+/* Flo-style quick action button */
+function QuickAction({ icon: Icon, label, color, iconColor, onClick }: { icon: any; label: string; color: string; iconColor: string; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
+      <div className={`w-14 h-14 rounded-2xl ${color} flex items-center justify-center shadow-sm`}>
+        <Icon className={`h-6 w-6 ${iconColor}`} />
+      </div>
+      <span className="text-[10px] font-medium text-foreground">{label}</span>
+    </button>
+  );
+}
+
+/* Small stat card */
+function StatMini({ icon: Icon, label, value, iconColor }: { icon: any; label: string; value: string; iconColor: string }) {
+  return (
+    <div className="bg-card rounded-xl p-3 border border-border">
+      <div className="flex items-center gap-2 mb-1">
+        <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
+        <span className="text-[10px] text-muted-foreground font-medium">{label}</span>
+      </div>
+      <p className="text-sm font-semibold text-foreground capitalize">{value}</p>
     </div>
   );
 }

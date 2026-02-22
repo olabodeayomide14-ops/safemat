@@ -185,8 +185,8 @@ export default function HospitalDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Top Bar */}
-      <header className="bg-card border-b border-border px-6 py-4">
+      {/* Sticky Top Bar */}
+      <header className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-6 py-4">
         <div className="max-w-6xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl gradient-maternal flex items-center justify-center">
@@ -201,9 +201,14 @@ export default function HospitalDashboard() {
               </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={signOut}>
-            <LogOut className="h-4 w-4 mr-2" /> Sign Out
-          </Button>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setActiveSection("settings")} className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center hover:bg-muted transition-colors" aria-label="Settings">
+              <Settings className="h-4.5 w-4.5 text-muted-foreground" />
+            </button>
+            <Button variant="outline" size="sm" onClick={signOut}>
+              <LogOut className="h-4 w-4 mr-2" /> Sign Out
+            </Button>
+          </div>
         </div>
       </header>
 
