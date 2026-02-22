@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,7 +32,7 @@ const LOGIN_ROLES: { id: RoleOption; label: string; icon: any; description: stri
   { id: "clinician", label: "Clinician / Midwife", icon: Stethoscope, description: "Healthcare provider" },
 ];
 
-const TERMS_TEXT = `By registering on Maternal (MatSafe), you agree to:
+const TERMS_TEXT = `By registering on SafeMaternal, you agree to:
 
 1. DATA USAGE — All data collected will be used exclusively for maternal healthcare purposes in compliance with applicable health data protection laws.
 
@@ -42,11 +42,11 @@ const TERMS_TEXT = `By registering on Maternal (MatSafe), you agree to:
 
 4. CONFIDENTIALITY — All patient information, communications, and health records are strictly confidential.
 
-5. LIABILITY — MatSafe acts as a platform facilitator and is not liable for medical decisions made by healthcare providers.
+5. LIABILITY — SafeMaternal acts as a platform facilitator and is not liable for medical decisions made by healthcare providers.
 
-6. TERMINATION — MatSafe reserves the right to suspend or terminate accounts that violate these terms or endanger patient safety.
+6. TERMINATION — SafeMaternal reserves the right to suspend or terminate accounts that violate these terms or endanger patient safety.
 
-7. COLLABORATION — By registering, hospitals and clinicians enter a long-term collaborative agreement with MatSafe to improve maternal healthcare outcomes.`;
+7. COLLABORATION — By registering, hospitals and clinicians enter a long-term collaborative agreement with SafeMaternal to improve maternal healthcare outcomes.`;
 
 export default function AuthPage() {
   const [searchParams] = useSearchParams();
@@ -268,7 +268,7 @@ export default function AuthPage() {
         };
 
         toast({
-          title: selectedRole === "patient" ? "Welcome to MatSafe!" : "Registration submitted!",
+          title: selectedRole === "patient" ? "Welcome to SafeMaternal!" : "Registration submitted!",
           description: messages[selectedRole],
         });
       }
@@ -292,7 +292,9 @@ export default function AuthPage() {
         <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl gradient-maternal mb-4">
           <Shield className="w-7 h-7 text-primary-foreground" />
         </div>
-        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">MatSafe</h1>
+        <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">
+          Safe<span className="text-primary">Maternal</span>
+        </h1>
         <p className="text-sm text-muted-foreground mt-2">Secure Maternal Healthcare Platform</p>
       </div>
 
@@ -653,6 +655,14 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
+      {/* Back to landing on choose screen */}
+      {step === "choose" && (
+        <div className="w-full max-w-md mb-4">
+          <Link to="/" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
+            <ArrowLeft className="w-4 h-4" /> Back to home
+          </Link>
+        </div>
+      )}
       <AnimatePresence mode="wait">
         {step === "choose" && renderChooseScreen()}
         {step === "role" && renderRoleScreen()}

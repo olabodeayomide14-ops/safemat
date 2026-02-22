@@ -81,7 +81,7 @@ export default function LandingPage() {
             </h1>
 
             <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed">
-              MatSafe connects expectant mothers with verified clinicians, AI-powered risk detection, 
+              SafeMaternal connects expectant mothers with verified clinicians, AI-powered risk detection, 
               and real-time monitoring — so no pregnancy is left unprotected.
             </p>
 
@@ -251,7 +251,7 @@ export default function LandingPage() {
               Join the Movement
             </h2>
             <p className="text-sm text-muted-foreground mb-8 max-w-md mx-auto">
-              Whether you're an expectant mother, a healthcare provider, or a hospital — MatSafe is your partner in safe motherhood.
+              Whether you're an expectant mother, a healthcare provider, or a hospital — SafeMaternal is your partner in safe motherhood.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to="/auth?signup=true">

@@ -114,13 +114,14 @@ function AppRoutes() {
     );
   }
 
-  // No role yet — default to patient onboarding
+  // No role yet — show loading and retry (do NOT default to onboarding)
   if (!userRole) {
     return (
-      <Routes>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="*" element={<Navigate to="/onboarding" replace />} />
-      </Routes>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6 text-center">
+        <div className="w-12 h-12 rounded-full gradient-maternal animate-pulse mb-4" />
+        <p className="text-sm text-muted-foreground">Setting up your account...</p>
+        <p className="text-xs text-muted-foreground mt-1">This may take a moment.</p>
+      </div>
     );
   }
 

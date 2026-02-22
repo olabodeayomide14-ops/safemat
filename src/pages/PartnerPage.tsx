@@ -74,7 +74,7 @@ export default function PartnerPage() {
               {
                 icon: Building2,
                 title: "Hospital Partnership",
-                description: "Register your hospital on MatSafe, enroll patients digitally, and access real-time dashboards for maternal health outcomes.",
+                description: "Register your hospital on SafeMaternal, enroll patients digitally, and access real-time dashboards for maternal health outcomes.",
                 items: [
                   "Free platform access for registered hospitals",
                   "Dedicated onboarding and training support",
@@ -84,7 +84,7 @@ export default function PartnerPage() {
               {
                 icon: Users,
                 title: "Volunteer & Advocate",
-                description: "Help spread awareness, train community health workers, or contribute your skills to the MatSafe platform.",
+                description: "Help spread awareness, train community health workers, or contribute your skills to the SafeMaternal platform.",
                 items: [
                   "Community health outreach programs",
                   "Translation and localization support",
@@ -127,7 +127,7 @@ export default function PartnerPage() {
                   <CheckCircle className="w-8 h-8 text-accent" />
                 </div>
                 <h3 className="text-xl font-display font-bold text-foreground mb-2">Message Sent!</h3>
-                <p className="text-muted-foreground">Thank you for your interest in partnering with MatSafe. We'll be in touch soon.</p>
+                <p className="text-muted-foreground">Thank you for your interest in partnering with SafeMaternal. We'll be in touch soon.</p>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="bg-card rounded-2xl p-8 border border-border space-y-5">

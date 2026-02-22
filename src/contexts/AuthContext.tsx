@@ -27,7 +27,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [userRole, setUserRole] = useState<string | null>(null);
   const fetchingRole = useRef(false);
 
-  const fetchRole = async (userId: string) => {
+  const fetchRole = async (userId: string, retries = 3) => {
     if (fetchingRole.current) return;
     fetchingRole.current = true;
     try {
@@ -36,7 +36,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .select("role")
         .eq("user_id", userId)
         .limit(1);
-      setUserRole(roles?.[0]?.role ?? null);
+      const role = roles?.[0]?.role ?? null;
+      setUserRole(role);
+      // If no role found after signup, retry a few times (role insert may be in-flight)
+      if (!role && retries > 0) {
+        fetchingRole.current = false;
+        setTimeout(() => fetchRole(userId, retries - 1), 1500);
+        return;
+      }
     } catch {
       setUserRole(null);
     } finally {

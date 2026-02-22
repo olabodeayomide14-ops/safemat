@@ -23,13 +23,13 @@ export default function AboutPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-6">
-              <Heart className="w-3.5 h-3.5" /> About MatSafe
+              <Heart className="w-3.5 h-3.5" /> About SafeMaternal
             </div>
             <h1 className="text-4xl sm:text-5xl font-display font-bold text-foreground mb-6">
               Our Mission: <span className="text-gradient">Zero Preventable</span> Maternal Deaths
             </h1>
             <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              MatSafe (Maternal) was born from a simple yet urgent truth: no woman should die giving life. 
+              SafeMaternal was born from a simple yet urgent truth: no woman should die giving life. 
               We're building the technology infrastructure to make maternal healthcare accessible, intelligent, and accountable across Nigeria.
             </p>
           </motion.div>
@@ -96,7 +96,7 @@ export default function AboutPage() {
                 many of which could be detected earlier with proper monitoring and prenatal screening.
               </p>
               <p>
-                MatSafe exists to close this gap. By leveraging AI for early risk detection, connecting verified clinicians directly with patients, 
+                SafeMaternal exists to close this gap. By leveraging AI for early risk detection, connecting verified clinicians directly with patients, 
                 and providing hospitals with real-time dashboards, we aim to build a safety net that catches what the system misses.
               </p>
             </div>

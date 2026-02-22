@@ -12,7 +12,7 @@ export function LandingFooter() {
                 <Shield className="w-4 h-4 text-primary-foreground" />
               </div>
               <span className="text-lg font-display font-bold tracking-tight">
-                Mat<span className="text-primary">Safe</span>
+                Safe<span className="text-primary">Maternal</span>
               </span>
             </div>
             <p className="text-sm opacity-60 leading-relaxed">
@@ -44,10 +44,10 @@ export function LandingFooter() {
             <h4 className="font-display font-semibold text-sm mb-4 opacity-80">Contact</h4>
             <ul className="space-y-2.5">
               <li className="flex items-center gap-2 text-sm opacity-50">
-                <Mail className="w-3.5 h-3.5" /> hello@matsafe.ng
+                <Mail className="w-3.5 h-3.5" /> hello@safematernal.ng
               </li>
               <li className="flex items-center gap-2 text-sm opacity-50">
-                <Phone className="w-3.5 h-3.5" /> +234 800 MAT SAFE
+                <Phone className="w-3.5 h-3.5" /> +234 800 SAFE MAT
               </li>
               <li className="flex items-center gap-2 text-sm opacity-50">
                 <MapPin className="w-3.5 h-3.5" /> Lagos, Nigeria
@@ -57,7 +57,7 @@ export function LandingFooter() {
         </div>
 
         <div className="border-t border-background/10 mt-10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs opacity-40">© {new Date().getFullYear()} MatSafe. All rights reserved.</p>
+          <p className="text-xs opacity-40">© {new Date().getFullYear()} SafeMaternal. All rights reserved.</p>
           <div className="flex gap-6">
             <Link to="/about" className="text-xs opacity-40 hover:opacity-100 transition-opacity">Privacy Policy</Link>
             <Link to="/about" className="text-xs opacity-40 hover:opacity-100 transition-opacity">Terms of Service</Link>
