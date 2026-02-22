@@ -2,3 +2,12 @@ project_id = "gnyhrfpgbjcaqlkqvhxu"
 
 [functions.ai-chat]
 verify_jwt = false
+
+[functions.twilio-token]
+verify_jwt = false
+
+[functions.twilio-webhook]
+verify_jwt = false
+
+[functions.enroll-user]
+verify_jwt = false

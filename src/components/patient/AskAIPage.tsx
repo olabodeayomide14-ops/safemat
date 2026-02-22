@@ -7,7 +7,6 @@ import { Send, Sparkles, Loader2 } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-// Alarming keywords that should suggest contacting doctor
 const ALARM_KEYWORDS = [
   "bleeding", "blood", "pain", "cramp", "contraction", "water broke", "headache severe",
   "blurred vision", "swelling", "dizzy", "fainted", "not moving", "no movement",
@@ -27,6 +26,7 @@ export function AskAIPage() {
 
   useEffect(() => {
     fetchUsage();
+    loadChatHistory();
   }, [user]);
 
   useEffect(() => {
@@ -45,6 +45,27 @@ export function AskAIPage() {
     setQuestionsUsed(count || 0);
   };
 
+  const loadChatHistory = async () => {
+    if (!user) return;
+    const oneWeekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabase
+      .from("ai_question_usage")
+      .select("question, answer, created_at")
+      .eq("user_id", user.id)
+      .gte("created_at", oneWeekAgo)
+      .order("created_at", { ascending: true })
+      .limit(50);
+
+    if (data && data.length > 0) {
+      const history: Msg[] = [];
+      for (const row of data) {
+        if (row.question) history.push({ role: "user", content: row.question });
+        if (row.answer) history.push({ role: "assistant", content: row.answer });
+      }
+      setMessages(history);
+    }
+  };
+
   const isAlarming = (text: string) =>
     ALARM_KEYWORDS.some(k => text.toLowerCase().includes(k));
 
@@ -57,7 +78,6 @@ export function AskAIPage() {
     setInput("");
     setIsLoading(true);
 
-    // Track alarming questions
     const newAlarmCount = isAlarming(input) ? alarmCount + 1 : alarmCount;
     setAlarmCount(newAlarmCount);
 
@@ -74,10 +94,7 @@ export function AskAIPage() {
           Authorization: `Bearer ${token}`,
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
-        body: JSON.stringify({
-          type: "ask-ai",
-          messages: allMessages,
-        }),
+        body: JSON.stringify({ type: "ask-ai", messages: allMessages }),
       });
 
       if (resp.status === 429) {
@@ -130,13 +147,31 @@ export function AskAIPage() {
         }
       }
 
-      // If user asked 2+ alarming questions, append doctor suggestion
+      // Save the answer to the database for history
+      if (assistantSoFar && user) {
+        // The question was already saved by the edge function, update with answer
+        const today = new Date().toISOString().split("T")[0];
+        const { data: latestQ } = await supabase
+          .from("ai_question_usage")
+          .select("id")
+          .eq("user_id", user.id)
+          .gte("created_at", `${today}T00:00:00`)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (latestQ) {
+          await supabase.from("ai_question_usage")
+            .update({ answer: assistantSoFar })
+            .eq("id", latestQ.id);
+        }
+      }
+
       if (newAlarmCount >= 2) {
         setMessages(prev => [...prev, {
           role: "assistant",
           content: "⚠️ It sounds like you may have some concerns that need professional attention. Please reach out to your doctor/midwife directly — go to the 'Doctor' tab to message or call them right away. 💕",
         }]);
-        setAlarmCount(0); // Reset after suggestion
+        setAlarmCount(0);
       }
 
       setQuestionsUsed(prev => prev + 1);
