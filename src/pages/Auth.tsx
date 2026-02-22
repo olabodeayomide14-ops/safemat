@@ -140,20 +140,12 @@ export default function AuthPage() {
         toast({ title: "Patient code required", description: "Enter the code provided by your doctor.", variant: "destructive" });
         return;
       }
-      const { data: codeData, error: codeError } = await supabase
-        .from("patient_codes")
-        .select("*")
-        .eq("code", patientCode.trim().toUpperCase())
-        .is("used_by", null)
-        .maybeSingle();
+      const { data: codeValidation, error: codeError } = await supabase
+        .rpc("validate_enrollment_code", { _code: patientCode.trim().toUpperCase() });
 
-      if (!codeData || codeError) {
+      const validCode = codeValidation?.[0];
+      if (!validCode || codeError || !validCode.is_valid) {
         toast({ title: "Invalid or expired code", description: "Please check with your doctor for a valid code.", variant: "destructive" });
-        return;
-      }
-
-      if (new Date(codeData.expires_at) < new Date()) {
-        toast({ title: "Code expired", description: "Ask your doctor for a new code.", variant: "destructive" });
         return;
       }
     }
@@ -222,25 +214,21 @@ export default function AuthPage() {
           });
 
           if (selectedRole === "patient") {
-            const { data: codeData } = await supabase
-              .from("patient_codes")
-              .select("*")
-              .eq("code", patientCode.trim().toUpperCase())
-              .is("used_by", null)
-              .maybeSingle();
+            // Use the validated code info from earlier RPC call
+            const validCode = (await supabase.rpc("validate_enrollment_code", { _code: patientCode.trim().toUpperCase() })).data?.[0];
 
-            if (codeData) {
+            if (validCode?.is_valid) {
               await supabase.from("patients").insert({
                 user_id: signUpData.user.id,
-                hospital_id: codeData.hospital_id,
-                enrolled_by: codeData.created_by,
+                hospital_id: validCode.hospital_id,
+                enrolled_by: null,
                 onboarding_completed: false,
               });
 
               await supabase.from("patient_codes").update({
                 used_by: signUpData.user.id,
                 used_at: new Date().toISOString(),
-              }).eq("id", codeData.id);
+              }).eq("id", validCode.code_id);
             }
           }
 

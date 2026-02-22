@@ -21,6 +21,7 @@ import { ClinicianMessages } from "@/components/clinician/ClinicianMessages";
 import { ClinicianPatientDetail } from "@/components/clinician/ClinicianPatientDetail";
 import { ClinicianProfile } from "@/components/clinician/ClinicianProfile";
 import { ClinicianHipaaRules } from "@/components/clinician/ClinicianHipaaRules";
+import { ClinicianEscalations } from "@/components/clinician/ClinicianEscalations";
 import { NotificationSettings } from "@/components/NotificationSettings";
 import { useTheme } from "@/hooks/useTheme";
 
@@ -423,13 +424,14 @@ export default function ClinicianDashboard() {
           )}
 
           {activeSection === "alerts" && (
-            <div>
-              <h2 className="text-lg font-display font-bold text-foreground mb-4">Priority Alerts</h2>
+            <div className="space-y-6">
+              <h2 className="text-lg font-display font-bold text-foreground">Priority Alerts</h2>
               <ClinicianPriorityAlerts alerts={alertData} onReview={(userId, name) => {
                 const p = patients.find(pt => pt.patient?.user_id === userId);
                 if (p) openPatientDetail(p.patient_id, userId, name);
                 else openChat(userId, name);
               }} />
+              <ClinicianEscalations />
             </div>
           )}
 

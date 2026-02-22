@@ -9,6 +9,9 @@ import { AskAIPage } from "@/components/patient/AskAIPage";
 import { ProfilePage } from "@/components/patient/ProfilePage";
 import { PatientChat } from "@/components/patient/PatientChat";
 import { VitalsPage } from "@/components/patient/VitalsPage";
+import { AppointmentsPage } from "@/components/patient/AppointmentsPage";
+import { RewardsPage } from "@/components/patient/RewardsPage";
+import { SubscriptionPage } from "@/components/patient/SubscriptionPage";
 import { motion, AnimatePresence } from "framer-motion";
 
 export interface PatientData {
@@ -68,6 +71,9 @@ export default function PatientDashboard() {
           {activeTab === "community" && <CommunityPage />}
           {activeTab === "ai" && <AskAIPage />}
           {activeTab === "profile" && <ProfilePage patient={patient} />}
+          {activeTab === "appointments" && <AppointmentsPage patient={patient} />}
+          {activeTab === "rewards" && <RewardsPage patient={patient} />}
+          {activeTab === "subscription" && <SubscriptionPage patient={patient} />}
         </motion.div>
       </AnimatePresence>
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
