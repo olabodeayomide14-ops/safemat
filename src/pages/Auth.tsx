@@ -674,7 +674,7 @@ export default function AuthPage() {
   );
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-6">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background p-6 overflow-hidden">
       {/* Back to landing on choose screen */}
       {step === "choose" && (
         <div className="w-full max-w-md mb-4">
