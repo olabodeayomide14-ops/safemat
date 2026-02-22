@@ -8,10 +8,11 @@ import { toast } from "@/hooks/use-toast";
 import {
   Building2, Users, UserPlus, Activity, LogOut,
   ChevronRight, Plus, BarChart3, Stethoscope, MessageCircle,
-  Copy, CheckCircle, Key, RefreshCw,
+  Copy, CheckCircle, Key, RefreshCw, Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ClinicianChat } from "@/components/clinician/ClinicianChat";
+import { NotificationSettings } from "@/components/NotificationSettings";
 
 interface EnrolledDoctor {
   email: string;
@@ -21,7 +22,7 @@ interface EnrolledDoctor {
 
 export default function HospitalDashboard() {
   const { user, signOut, userRole } = useAuth();
-  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll" | "chat" | "generate-codes">(
+  const [activeSection, setActiveSection] = useState<"overview" | "doctors" | "patients" | "enroll" | "chat" | "generate-codes" | "settings">(
     userRole === "hospital_secondary_admin" ? "generate-codes" : "overview"
   );
   const [hospitalAdmin, setHospitalAdmin] = useState<any>(null);
@@ -215,12 +216,14 @@ export default function HospitalDashboard() {
               <NavButton active={activeSection === "doctors"} onClick={() => setActiveSection("doctors")} icon={Stethoscope} label="Doctors" />
               <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="Patients" />
               <NavButton active={activeSection === "enroll"} onClick={() => setActiveSection("enroll")} icon={UserPlus} label="Add Doctor" />
+              <NavButton active={activeSection === "settings"} onClick={() => setActiveSection("settings")} icon={Settings} label="Settings" />
             </>
           )}
           {isSecondary && (
             <>
               <NavButton active={activeSection === "generate-codes"} onClick={() => setActiveSection("generate-codes")} icon={Key} label="Patient Codes" />
               <NavButton active={activeSection === "patients"} onClick={() => setActiveSection("patients")} icon={Users} label="My Patients" />
+              <NavButton active={activeSection === "settings"} onClick={() => setActiveSection("settings")} icon={Settings} label="Settings" />
             </>
           )}
         </div>
@@ -400,6 +403,13 @@ export default function HospitalDashboard() {
                 ))}
               </div>
             )}
+          </motion.div>
+        )}
+
+        {activeSection === "settings" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-lg">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Notification Settings</h3>
+            <NotificationSettings role="hospital_admin" />
           </motion.div>
         )}
       </div>

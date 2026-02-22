@@ -14,6 +14,7 @@ import {
   Heart, Baby, Search,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { NotificationSettings } from "@/components/NotificationSettings";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Section = "overview" | "hospitals" | "clinicians" | "patients" | "assign" | "recordings" | "community" | "users";
+type Section = "overview" | "hospitals" | "clinicians" | "patients" | "assign" | "recordings" | "community" | "users" | "settings";
 
 export default function OperatorDashboard() {
   const { signOut } = useAuth();
@@ -195,6 +196,7 @@ export default function OperatorDashboard() {
     { id: "recordings", icon: Mic, label: "Call Recordings" },
     { id: "community", icon: MessageCircle, label: "Community" },
     { id: "users", icon: Users, label: "Users" },
+    { id: "settings", icon: Shield, label: "Settings" },
   ];
 
   return (
@@ -709,6 +711,14 @@ export default function OperatorDashboard() {
                 </tbody>
               </table>
             </div>
+          </motion.div>
+        )}
+
+        {/* SETTINGS */}
+        {activeSection === "settings" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-lg">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Notification Settings</h3>
+            <NotificationSettings role="operator" />
           </motion.div>
         )}
       </div>

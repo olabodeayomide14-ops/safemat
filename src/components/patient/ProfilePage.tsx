@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { User, LogOut, Heart, Droplets, Moon, Sun } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
+import { NotificationSettings } from "@/components/NotificationSettings";
 
 interface ProfilePageProps {
   patient: PatientData | null;
@@ -49,7 +50,7 @@ export function ProfilePage({ patient }: ProfilePageProps) {
       </div>
 
       {/* Theme Toggle */}
-      <div className="bg-card rounded-xl p-4 border border-border flex items-center justify-between mb-6">
+      <div className="bg-card rounded-xl p-4 border border-border flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           {isDark ? <Moon className="h-5 w-5 text-primary" /> : <Sun className="h-5 w-5 text-primary" />}
           <div>
@@ -58,6 +59,12 @@ export function ProfilePage({ patient }: ProfilePageProps) {
           </div>
         </div>
         <Switch checked={isDark} onCheckedChange={toggle} />
+      </div>
+
+      {/* Notification Settings */}
+      <div className="mb-6">
+        <h3 className="text-sm font-semibold text-foreground mb-3">Notifications</h3>
+        <NotificationSettings role="patient" />
       </div>
 
       <Button

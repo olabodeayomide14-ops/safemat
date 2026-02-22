@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/hooks/use-toast";
 import {
   Stethoscope, Users, AlertTriangle, MessageCircle, LogOut,
-  Activity, Phone, Video, Clock, Star, XCircle, Sparkles,
+  Activity, Phone, Video, Clock, Star, XCircle, Sparkles, Settings,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ClinicianChat } from "@/components/clinician/ClinicianChat";
+import { NotificationSettings } from "@/components/NotificationSettings";
 
 interface AssignedPatient {
   id: string;
@@ -32,7 +33,7 @@ interface AIUsageSummary {
 
 export default function ClinicianDashboard() {
   const { user, signOut } = useAuth();
-  const [activeSection, setActiveSection] = useState<"patients" | "alerts" | "chat" | "ai-summary">("patients");
+  const [activeSection, setActiveSection] = useState<"patients" | "alerts" | "chat" | "ai-summary" | "settings">("patients");
   const [patients, setPatients] = useState<AssignedPatient[]>([]);
   const [selectedPatientUserId, setSelectedPatientUserId] = useState<string | null>(null);
   const [selectedPatientName, setSelectedPatientName] = useState<string>("");
@@ -244,6 +245,7 @@ export default function ClinicianDashboard() {
             { id: "patients" as const, icon: Users, label: "My Patients" },
             { id: "alerts" as const, icon: AlertTriangle, label: `Alerts (${highRiskPatients.length})` },
             { id: "ai-summary" as const, icon: Sparkles, label: "AI Asks" },
+            { id: "settings" as const, icon: Settings, label: "Settings" },
           ]).map(({ id, icon: Icon, label }) => (
             <button key={id} onClick={() => setActiveSection(id)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors whitespace-nowrap ${
@@ -379,6 +381,13 @@ export default function ClinicianDashboard() {
                 ))}
               </div>
             )}
+          </motion.div>
+        )}
+
+        {activeSection === "settings" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-lg">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Notification Settings</h3>
+            <NotificationSettings role="clinician" />
           </motion.div>
         )}
       </div>
