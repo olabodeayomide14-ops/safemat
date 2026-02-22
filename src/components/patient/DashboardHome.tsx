@@ -145,11 +145,16 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
       {/* Sticky Header */}
       <div className="sticky top-0 z-40 bg-card/95 backdrop-blur-lg border-b border-border px-4 py-3">
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-lg font-display font-bold text-foreground">Hi, {userName} 👋</h1>
-            <p className="text-[10px] text-muted-foreground">
-              {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
-            </p>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
+              <Heart className="h-4 w-4 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="text-base font-display font-bold text-foreground">Hi, {userName} 👋</h1>
+              <p className="text-[10px] text-muted-foreground">
+                {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {patient?.risk_level && (
