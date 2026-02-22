@@ -185,7 +185,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               <Heart className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h1 className="patient-heading text-foreground">Hi, {userName} 👋</h1>
+              <h1 className="patient-heading text-foreground">{new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening"}, {userName}!</h1>
               <p className="patient-meta text-muted-foreground">
                 {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
               </p>
