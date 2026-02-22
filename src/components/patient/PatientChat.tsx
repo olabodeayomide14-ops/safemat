@@ -180,7 +180,7 @@ export function PatientChat({ patient }: PatientChatProps) {
   const remainingCredits = MAX_CHAT_CREDITS - creditsUsed;
 
   return (
-    <div className="max-w-md mx-auto px-4 pt-4 flex flex-col h-[calc(100vh-5rem)]">
+    <div className="patient-chat-container px-4 pt-4 flex flex-col h-[calc(100vh-5rem)]">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">

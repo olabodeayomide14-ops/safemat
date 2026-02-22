@@ -224,23 +224,23 @@ export function CommunityPage() {
     : posts.filter(p => Object.keys(comments).some(postId => comments[postId]?.some(c => c.user_id === user?.id) && p.id === postId));
 
   return (
-    <div className="max-w-md mx-auto pb-24">
+    <div className="patient-container patient-safe-bottom">
       {/* Sticky Header */}
-      <div className="sticky top-0 z-40 bg-primary/95 backdrop-blur-lg border-b border-primary/20">
-        <div className="px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-0 z-40 patient-topbar flex-col !items-stretch">
+        <div className="patient-container-inner py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-primary-foreground/20 flex items-center justify-center">
-              <Users className="h-4 w-4 text-primary-foreground" />
+            <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">
+              <Users className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h2 className="text-base font-display font-bold text-primary-foreground">Mamas Community</h2>
-              <p className="text-[10px] text-primary-foreground/70">Share, support, connect</p>
+              <h2 className="patient-heading text-foreground">Mamas Community</h2>
+              <p className="patient-meta text-muted-foreground">Share, support, connect</p>
             </div>
           </div>
           {displayName && (
             <button
               onClick={() => { setNameInput(displayName); setShowSetup(true); }}
-              className="flex items-center gap-1 text-[10px] text-primary-foreground/80 font-medium hover:text-primary-foreground"
+              className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium hover:text-foreground"
             >
               <Edit2 className="h-3 w-3" /> {displayName}
             </button>
@@ -248,7 +248,7 @@ export function CommunityPage() {
         </div>
 
         {/* Tab Bar - Flo style */}
-        <div className="flex px-4 gap-1">
+        <div className="flex patient-container-inner gap-1">
           {([
             { id: "feed" as Tab, label: "Feed" },
             { id: "my-posts" as Tab, label: "My Posts" },
@@ -259,8 +259,8 @@ export function CommunityPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex-1 py-2.5 text-xs font-semibold text-center transition-colors border-b-2 ${
                 activeTab === tab.id
-                  ? "text-primary-foreground border-primary-foreground"
-                  : "text-primary-foreground/50 border-transparent hover:text-primary-foreground/70"
+                  ? "text-primary border-primary"
+                  : "text-muted-foreground border-transparent hover:text-foreground"
               }`}
             >
               {tab.label}
@@ -269,7 +269,7 @@ export function CommunityPage() {
         </div>
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="patient-content">
         {/* Safety Banner */}
         <div className="bg-accent/10 rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
           <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
@@ -325,7 +325,7 @@ export function CommunityPage() {
         </AnimatePresence>
 
         {/* Posts Feed */}
-        <div className="space-y-3">
+        <div className="patient-community-grid">
           {filteredPosts.length === 0 && (
             <div className="text-center py-16">
               <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-3">

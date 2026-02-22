@@ -141,18 +141,18 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
     : null;
 
   return (
-    <div className="max-w-md mx-auto pb-24">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-40 bg-primary/95 backdrop-blur-lg border-b border-primary/20 px-4 py-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
-              <Heart className="h-4 w-4 text-primary-foreground" />
+    <div className="patient-container pb-24">
+      {/* Premium Top Bar */}
+      <div className="sticky top-0 z-40 patient-topbar">
+        <div className="patient-container-inner flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">
+              <Heart className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h1 className="text-base font-display font-bold text-primary-foreground">Hi, {userName} 👋</h1>
-              <p className="text-[10px] text-primary-foreground/70">
-                {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}
+              <h1 className="patient-heading text-foreground">Hi, {userName} 👋</h1>
+              <p className="patient-meta text-muted-foreground">
+                {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" })}
               </p>
             </div>
           </div>
@@ -166,19 +166,19 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
                 {patient.risk_level === "high" ? "High" : patient.risk_level === "medium" ? "Med" : "Low"}
               </span>
             )}
-            <button onClick={() => onNavigate("profile")} className="w-8 h-8 rounded-full bg-primary-foreground/20 flex items-center justify-center hover:bg-primary-foreground/30 transition-colors" aria-label="Settings">
-              <Settings className="h-4 w-4 text-primary-foreground" />
+            <button onClick={() => onNavigate("profile")} className="w-9 h-9 rounded-xl bg-foreground/5 flex items-center justify-center hover:bg-foreground/10 transition-colors" aria-label="Settings">
+              <Settings className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="px-4 pt-4 space-y-4">
-        {/* Pregnancy Progress Card - Flo-inspired circle */}
+      <div className="patient-content space-y-4">
+        {/* Pregnancy Progress Card */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          className="bg-card rounded-2xl border border-border p-5 shadow-sm"
+          className="bg-card rounded-2xl border border-border p-5 shadow-sm hover-lift"
         >
           <div className="flex items-center gap-5">
             {/* Circular progress */}
@@ -205,13 +205,13 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-foreground">
+              <p className="patient-section-title text-foreground">
                 Week {weeksPregnant ?? "—"}
                 {weeksPregnant && babySizes[weeksPregnant] && (
                   <span className="text-muted-foreground font-normal"> · 🍎 {babySizes[weeksPregnant]}</span>
                 )}
               </p>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="patient-caption text-muted-foreground mt-0.5">
                 {daysRemaining != null ? `${daysRemaining} days until due date` : "Set your due date in profile"}
               </p>
               <div className="mt-2 flex items-center gap-2">
@@ -245,18 +245,18 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               {loadingInsight ? (
                 <div className="h-4 bg-accent/10 rounded mt-1.5 animate-pulse w-3/4" />
               ) : (
-                <p className="text-xs text-foreground mt-1 leading-relaxed">{trimmedInsight}</p>
+                <p className="patient-body text-foreground mt-1 leading-relaxed">{trimmedInsight}</p>
               )}
             </div>
           </div>
         </motion.div>
 
-        {/* Quick Action Grid - Flo-inspired */}
+        {/* Quick Action Grid */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="grid grid-cols-4 gap-3"
+          className="patient-quick-actions"
         >
           <QuickAction icon={Activity} label="Check-in" color="bg-maternal-coral-light" iconColor="text-primary" onClick={() => onNavigate("checkin")} />
           <QuickAction icon={Thermometer} label="Vitals" color="bg-maternal-purple-light" iconColor="text-maternal-purple" onClick={() => onNavigate("vitals")} />
@@ -272,7 +272,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
             transition={{ delay: 0.15 }}
           >
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Recent</p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="patient-stats-grid">
               {latestCheckin && (
                 <>
                   <StatMini icon={Heart} label="Wellbeing" value={`${latestCheckin.wellbeing_score}/5`} iconColor="text-primary" />
@@ -293,14 +293,14 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
           <button
             onClick={() => onNavigate("checkin")}
-            className="w-full bg-card rounded-2xl border border-border p-4 flex items-center gap-3 hover:shadow-sm transition-shadow active:scale-[0.99]"
+            className="w-full bg-card rounded-2xl border border-border p-4 flex items-center gap-3 hover:shadow-maternal transition-shadow active:scale-[0.99]"
           >
             <div className="w-10 h-10 rounded-xl bg-maternal-coral-light flex items-center justify-center shrink-0">
               <Activity className="h-5 w-5 text-primary" />
             </div>
             <div className="flex-1 text-left">
-              <p className="text-sm font-semibold text-foreground">Daily Check-in</p>
-              <p className="text-[10px] text-muted-foreground">
+              <p className="patient-section-title text-foreground">Daily Check-in</p>
+              <p className="patient-caption text-muted-foreground">
                 {lastCheckinTime ? `Last: ${lastCheckinTime} · Score: ${latestCheckin?.wellbeing_score}/5` : "How are you feeling today?"}
               </p>
             </div>
@@ -318,15 +318,15 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               <BookOpen className="h-4 w-4 text-maternal-purple" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-semibold text-foreground">Pregnancy Education</p>
-              <p className="text-[10px] text-muted-foreground">Guides & tips for every stage</p>
+              <p className="patient-caption font-semibold text-foreground">Pregnancy Education</p>
+              <p className="patient-caption text-muted-foreground">Guides & tips for every stage</p>
             </div>
             <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${showEducation ? "rotate-90" : ""}`} />
           </button>
           {showEducation && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2 space-y-2">
               {educationArticles.length === 0 ? (
-                <p className="text-xs text-muted-foreground p-3">No education articles available yet.</p>
+                <p className="patient-caption text-muted-foreground p-3">No education articles available yet.</p>
               ) : (
                 educationArticles.map((article: any) => (
                   <div key={article.id} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
@@ -334,12 +334,12 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
                       <BookOpen className="h-4 w-4 text-primary" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-semibold text-foreground">{article.title}</p>
-                      <p className="text-[10px] text-muted-foreground">{article.summary || `Week ${article.pregnancy_week}`}</p>
+                      <p className="patient-caption font-semibold text-foreground">{article.title}</p>
+                      <p className="patient-caption text-muted-foreground">{article.summary || `Week ${article.pregnancy_week}`}</p>
                     </div>
                     <span className="text-[9px] px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">{article.category}</span>
                     {article.external_link && (
-                      <a href={article.external_link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline shrink-0">Read →</a>
+                      <a href={article.external_link} target="_blank" rel="noopener noreferrer" className="patient-caption text-primary hover:underline shrink-0">Read →</a>
                     )}
                   </div>
                 ))
@@ -358,24 +358,24 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               <AlertTriangle className="h-4 w-4 text-destructive" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-semibold text-foreground">Pregnancy Danger Signs</p>
-              <p className="text-[10px] text-muted-foreground">Know when to seek help immediately</p>
+              <p className="patient-caption font-semibold text-foreground">Pregnancy Danger Signs</p>
+              <p className="patient-caption text-muted-foreground">Know when to seek help immediately</p>
             </div>
             <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${showDangerSigns ? "rotate-90" : ""}`} />
           </button>
           {showDangerSigns && (
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2 bg-card rounded-2xl border border-border p-4 space-y-2">
-              <p className="text-[10px] text-destructive font-semibold uppercase tracking-wide mb-2">
+              <p className="patient-caption text-destructive font-semibold uppercase tracking-wide mb-2">
                 Go to the hospital immediately if you experience:
               </p>
               {DANGER_SIGNS.map((sign, i) => (
                 <div key={i} className="flex items-start gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-destructive mt-1.5 shrink-0" />
-                  <span className="text-xs text-foreground">{sign}</span>
+                  <span className="patient-body text-foreground">{sign}</span>
                 </div>
               ))}
               <div className="pt-2 border-t border-border mt-3">
-                <p className="text-[10px] text-muted-foreground">
+                <p className="patient-caption text-muted-foreground">
                   If in doubt, always contact your healthcare provider.
                 </p>
               </div>
@@ -391,7 +391,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
           >
             <Phone className="mr-2 h-4 w-4" /> Call Doctor/Midwife
           </Button>
-          <p className="text-[10px] text-muted-foreground text-center mt-1.5">
+          <p className="patient-caption text-muted-foreground text-center mt-1.5">
             <Clock className="inline h-3 w-3 mr-0.5 -mt-0.5" />
             {callsUsed >= 1 ? "Monthly call used" : "1 free call this month"}
           </p>
@@ -409,7 +409,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   );
 }
 
-/* Flo-style quick action button */
+/* Quick action button */
 function QuickAction({ icon: Icon, label, color, iconColor, onClick }: { icon: any; label: string; color: string; iconColor: string; onClick: () => void }) {
   return (
     <button onClick={onClick} className="flex flex-col items-center gap-1.5 active:scale-95 transition-transform">
@@ -424,12 +424,12 @@ function QuickAction({ icon: Icon, label, color, iconColor, onClick }: { icon: a
 /* Small stat card */
 function StatMini({ icon: Icon, label, value, iconColor }: { icon: any; label: string; value: string; iconColor: string }) {
   return (
-    <div className="bg-card rounded-xl p-3 border border-border">
+    <div className="bg-card rounded-xl p-3 border border-border hover-lift">
       <div className="flex items-center gap-2 mb-1">
         <Icon className={`h-3.5 w-3.5 ${iconColor}`} />
-        <span className="text-[10px] text-muted-foreground font-medium">{label}</span>
+        <span className="patient-caption text-muted-foreground font-medium">{label}</span>
       </div>
-      <p className="text-sm font-semibold text-foreground capitalize">{value}</p>
+      <p className="patient-section-title text-foreground capitalize">{value}</p>
     </div>
   );
 }
