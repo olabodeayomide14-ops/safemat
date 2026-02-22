@@ -354,6 +354,51 @@ export type Database = {
         }
         Relationships: []
       }
+      education_articles: {
+        Row: {
+          category: string
+          content: string
+          created_at: string
+          created_by: string
+          external_link: string | null
+          id: string
+          image_url: string | null
+          pregnancy_week: number
+          published: boolean
+          summary: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          content: string
+          created_at?: string
+          created_by: string
+          external_link?: string | null
+          id?: string
+          image_url?: string | null
+          pregnancy_week: number
+          published?: boolean
+          summary?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          content?: string
+          created_at?: string
+          created_by?: string
+          external_link?: string | null
+          id?: string
+          image_url?: string | null
+          pregnancy_week?: number
+          published?: boolean
+          summary?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       health_checkins: {
         Row: {
           ai_analysis: string | null
