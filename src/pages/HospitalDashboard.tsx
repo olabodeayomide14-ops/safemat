@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import {
   Building2, Users, UserPlus, Activity, LogOut,
   ChevronRight, Plus, BarChart3, Stethoscope, MessageCircle,
-  Copy, CheckCircle, Key, RefreshCw, Settings,
+  Copy, CheckCircle, Key, RefreshCw, Settings, Trash2,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { ClinicianChat } from "@/components/clinician/ClinicianChat";
@@ -144,6 +144,14 @@ export default function HospitalDashboard() {
     setGenerating(true);
 
     try {
+      // Check max 2 unused codes
+      const unusedCount = generatedCodes.filter(c => !c.used_by).length;
+      if (unusedCount >= 2) {
+        toast({ title: "Limit reached", description: "You can only have 2 unused codes at a time. Cancel an existing code first.", variant: "destructive" });
+        setGenerating(false);
+        return;
+      }
+
       const code = `MAT-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
       const { error } = await supabase.from("patient_codes").insert({
         code,
@@ -158,6 +166,17 @@ export default function HospitalDashboard() {
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
       setGenerating(false);
+    }
+  };
+
+  const cancelCode = async (codeId: string) => {
+    try {
+      const { error } = await supabase.from("patient_codes").delete().eq("id", codeId).is("used_by", null);
+      if (error) throw error;
+      toast({ title: "Code cancelled" });
+      fetchData();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
     }
   };
 
@@ -366,9 +385,12 @@ export default function HospitalDashboard() {
             <div className="bg-card rounded-2xl p-6 border border-border mb-6">
               <h3 className="text-lg font-display font-bold text-foreground mb-2">Generate Patient Code</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Generate a unique code for a patient. They'll enter this code when creating their account to link them to you.
+                Generate a unique code for a patient. They'll enter this code when creating their account to link them to you. Max 2 unused codes at a time.
               </p>
-              <Button onClick={generatePatientCode} disabled={generating} className="w-full gradient-maternal text-primary-foreground">
+              <p className="text-xs text-muted-foreground mb-3">
+                Unused codes: {generatedCodes.filter(c => !c.used_by).length} / 2
+              </p>
+              <Button onClick={generatePatientCode} disabled={generating || generatedCodes.filter(c => !c.used_by).length >= 2} className="w-full gradient-maternal text-primary-foreground">
                 <Key className="mr-2 h-4 w-4" />
                 {generating ? "Generating..." : "Generate New Code"}
               </Button>
@@ -383,11 +405,11 @@ export default function HospitalDashboard() {
                   <div key={c.id} className="bg-card rounded-xl p-4 border border-border flex items-center justify-between">
                     <div>
                       <p className="font-mono font-bold text-foreground text-lg">{c.code}</p>
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex items-center gap-2 mt-1 flex-wrap">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${
-                          c.used_by ? "bg-maternal-green-light text-accent" : "bg-maternal-amber-light text-maternal-amber"
+                          c.used_by ? "bg-[hsl(var(--maternal-green-light))] text-accent" : "bg-[hsl(var(--maternal-amber-light))] text-[hsl(var(--maternal-amber))]"
                         }`}>
-                          {c.used_by ? "Used" : "Available"}
+                          {c.used_by ? "✓ Used" : "Available"}
                         </span>
                         <span className="text-[10px] text-muted-foreground">
                           {new Date(c.created_at).toLocaleDateString()}
@@ -399,11 +421,18 @@ export default function HospitalDashboard() {
                         )}
                       </div>
                     </div>
-                    {!c.used_by && (
-                      <Button size="sm" variant="ghost" onClick={() => copyToClipboard(c.code)}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
-                    )}
+                    <div className="flex gap-1">
+                      {!c.used_by && (
+                        <>
+                          <Button size="sm" variant="ghost" onClick={() => copyToClipboard(c.code)} title="Copy code">
+                            <Copy className="h-4 w-4" />
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => cancelCode(c.id)} className="text-destructive hover:text-destructive" title="Cancel code">
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
