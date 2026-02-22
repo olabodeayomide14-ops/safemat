@@ -543,6 +543,63 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          appointment_alert: boolean
+          checkin_reminder: boolean
+          clinician_approval: boolean
+          clinician_pending: boolean
+          community_message: boolean
+          created_at: string
+          doctor_message: boolean
+          hospital_approval: boolean
+          id: string
+          medication_reminder: boolean
+          patient_alert: boolean
+          patient_assigned: boolean
+          patient_enrolled: boolean
+          patient_message: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          appointment_alert?: boolean
+          checkin_reminder?: boolean
+          clinician_approval?: boolean
+          clinician_pending?: boolean
+          community_message?: boolean
+          created_at?: string
+          doctor_message?: boolean
+          hospital_approval?: boolean
+          id?: string
+          medication_reminder?: boolean
+          patient_alert?: boolean
+          patient_assigned?: boolean
+          patient_enrolled?: boolean
+          patient_message?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          appointment_alert?: boolean
+          checkin_reminder?: boolean
+          clinician_approval?: boolean
+          clinician_pending?: boolean
+          community_message?: boolean
+          created_at?: string
+          doctor_message?: boolean
+          hospital_approval?: boolean
+          id?: string
+          medication_reminder?: boolean
+          patient_alert?: boolean
+          patient_assigned?: boolean
+          patient_enrolled?: boolean
+          patient_message?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       patient_codes: {
         Row: {
           code: string
@@ -679,6 +736,33 @@ export type Database = {
           id?: string
           phone?: string | null
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          p256dh?: string
           user_id?: string
         }
         Relationships: []
