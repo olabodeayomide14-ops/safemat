@@ -83,8 +83,11 @@ Deno.serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error: any) {
+    console.error("enroll-user error:", error);
+    const safeMessages = ["Missing authorization", "Unauthorized", "Insufficient permissions", "Missing required fields: email, password, fullName, role"];
+    const msg = safeMessages.includes(error?.message) ? error.message : "An error occurred. Please try again.";
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: msg }),
       { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

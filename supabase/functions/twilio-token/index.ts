@@ -90,8 +90,11 @@ serve(async (req) => {
     });
   } catch (e) {
     console.error("twilio-token error:", e);
-    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
-      status: 500,
+    const msg = e instanceof Error && (e.message === "No authorization header" || e.message === "Unauthorized")
+      ? e.message
+      : "An error occurred. Please try again.";
+    return new Response(JSON.stringify({ error: msg }), {
+      status: e instanceof Error && e.message === "Unauthorized" ? 401 : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   }
