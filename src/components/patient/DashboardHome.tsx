@@ -6,7 +6,7 @@ import {
   Heart, Activity, Phone, Sparkles, ChevronRight, 
   AlertTriangle, Clock, Baby, BookOpen,
   Thermometer, Droplets, Settings, Bell, Shield,
-  Calendar, Trophy, Flame, Crown
+  Calendar, Trophy, Flame, Crown, Pill, MessageCircle, Users
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -294,9 +294,9 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
           className="patient-quick-actions"
         >
           <QuickAction icon={Activity} label="Check-in" color="bg-maternal-coral-light" iconColor="text-primary" onClick={() => onNavigate("checkin")} />
-          <QuickAction icon={Thermometer} label="Vitals" color="bg-maternal-purple-light" iconColor="text-maternal-purple" onClick={() => onNavigate("vitals")} />
-          <QuickAction icon={Sparkles} label="Ask AI" color="bg-maternal-green-light" iconColor="text-accent" onClick={() => onNavigate("ai")} />
-          <QuickAction icon={Phone} label="Call Doc" color="bg-destructive/8" iconColor="text-destructive" onClick={() => setShowCallModal(true)} />
+          <QuickAction icon={Pill} label="Meds" color="bg-maternal-purple-light" iconColor="text-maternal-purple" onClick={() => onNavigate("medication")} />
+          <QuickAction icon={MessageCircle} label="Chat" color="bg-maternal-green-light" iconColor="text-accent" onClick={() => onNavigate("chat")} />
+          <QuickAction icon={Users} label="Community" color="bg-maternal-amber-light" iconColor="text-maternal-amber" onClick={() => onNavigate("community")} />
         </motion.div>
 
         {/* Gamification & Next Appointment Row */}

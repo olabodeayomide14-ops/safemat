@@ -62,7 +62,7 @@ function getAvatarIcon(iconId: string) {
   return AVATAR_ICONS.find(a => a.id === iconId) || AVATAR_ICONS[0];
 }
 
-type Tab = "feed" | "my-posts" | "notifications";
+type Tab = "feed" | "following" | "notifications";
 
 export function CommunityPage() {
   const { user } = useAuth();
@@ -328,7 +328,7 @@ export function CommunityPage() {
   };
 
   const filteredPosts = activeTab === "feed" ? posts
-    : activeTab === "my-posts" ? posts.filter(p => p.user_id === user?.id)
+    : activeTab === "following" ? posts.filter(p => following.has(p.user_id) || p.user_id === user?.id)
     : [];
 
   const handleTabChange = (tab: Tab) => {
@@ -363,8 +363,8 @@ export function CommunityPage() {
         {/* Tab Bar */}
         <div className="flex patient-container-inner gap-1">
           {([
-            { id: "feed" as Tab, label: "Feed" },
-            { id: "my-posts" as Tab, label: "My Posts" },
+            { id: "feed" as Tab, label: "For You" },
+            { id: "following" as Tab, label: "Following" },
             { id: "notifications" as Tab, label: "Notifications", badge: unreadCount },
           ]).map(tab => (
             <button
@@ -430,10 +430,10 @@ export function CommunityPage() {
           </div>
         )}
 
-        {/* Compose Button */}
-        {activeTab === "feed" && (
+        {/* Compose Prompt */}
+        {activeTab !== "notifications" && !showCompose && (
           <button
-            onClick={() => { if (!displayName) { setShowSetup(true); } else { setShowCompose(!showCompose); } }}
+            onClick={() => { if (!displayName) { setShowSetup(true); } else { setShowCompose(true); } }}
             className="w-full bg-card rounded-2xl border border-border p-3 mb-3 flex items-center gap-3 text-left hover:shadow-sm transition-shadow"
           >
             {renderAvatar(avatarIcon)}
@@ -614,6 +614,17 @@ export function CommunityPage() {
           </div>
         )}
       </div>
+
+      {/* Floating Create Post Button */}
+      {activeTab !== "notifications" && !showCompose && (
+        <button
+          onClick={() => { if (!displayName) { setShowSetup(true); } else { setShowCompose(true); } }}
+          className="fixed bottom-24 right-5 w-14 h-14 rounded-full gradient-maternal text-primary-foreground shadow-maternal-lg flex items-center justify-center z-40 active:scale-90 transition-transform"
+          aria-label="Create Post"
+        >
+          <Plus className="h-6 w-6" />
+        </button>
+      )}
 
       {/* Setup Dialog */}
       <Dialog open={showSetup} onOpenChange={setShowSetup}>
