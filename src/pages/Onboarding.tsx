@@ -26,7 +26,7 @@ export default function Onboarding() {
 
   const steps = [
     {
-      title: "Welcome to Maternal 💕",
+      title: "Welcome to SafeMaternal 💕",
       subtitle: "Let's set up your pregnancy profile so we can give you the best care possible.",
       icon: Heart,
     },
@@ -71,7 +71,7 @@ export default function Onboarding() {
       }, { onConflict: 'user_id,role' } as any);
       if (roleError && !roleError.message.includes("duplicate")) throw roleError;
 
-      toast({ title: "Profile complete! 🎉", description: "Welcome to Maternal." });
+      toast({ title: "Profile complete! 🎉", description: "Welcome to SafeMaternal." });
       navigate("/dashboard");
     } catch (error: any) {
       toast({ title: "Error", description: error.message, variant: "destructive" });

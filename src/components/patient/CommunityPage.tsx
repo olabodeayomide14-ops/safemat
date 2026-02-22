@@ -3,8 +3,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, MessageCircle, Shield, Users, Edit2 } from "lucide-react";
-import { containsPHI, detectSplitPHI } from "@/lib/phiFilter";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Send, MessageCircle, Shield, Users, Edit2, Plus,
+  Heart, Star, Flower2, Sun, Moon, Cloud, Sparkles,
+  ChevronDown, ChevronUp, Trash2,
+} from "lucide-react";
+import { containsPHI } from "@/lib/phiFilter";
 import { toast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -14,54 +19,85 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-interface Message {
+interface Post {
   id: string;
   user_id: string;
   content: string;
+  display_name: string;
+  avatar_icon: string;
   created_at: string;
+}
+
+interface Comment {
+  id: string;
+  post_id: string;
+  user_id: string;
+  content: string;
+  display_name: string;
+  avatar_icon: string;
+  created_at: string;
+}
+
+const AVATAR_ICONS = [
+  { id: "heart", icon: Heart, color: "text-pink-500" },
+  { id: "star", icon: Star, color: "text-amber-500" },
+  { id: "flower", icon: Flower2, color: "text-purple-500" },
+  { id: "sun", icon: Sun, color: "text-orange-500" },
+  { id: "moon", icon: Moon, color: "text-indigo-500" },
+  { id: "cloud", icon: Cloud, color: "text-sky-500" },
+  { id: "sparkles", icon: Sparkles, color: "text-emerald-500" },
+];
+
+function getAvatarIcon(iconId: string) {
+  return AVATAR_ICONS.find(a => a.id === iconId) || AVATAR_ICONS[0];
 }
 
 export function CommunityPage() {
   const { user } = useAuth();
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [newMsg, setNewMsg] = useState("");
-  const [sending, setSending] = useState(false);
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [comments, setComments] = useState<Record<string, Comment[]>>({});
+  const [newPost, setNewPost] = useState("");
+  const [posting, setPosting] = useState(false);
   const [displayName, setDisplayName] = useState<string | null>(null);
-  const [showNamePrompt, setShowNamePrompt] = useState(false);
+  const [avatarIcon, setAvatarIcon] = useState("heart");
+  const [showSetup, setShowSetup] = useState(false);
   const [nameInput, setNameInput] = useState("");
-  const [savingName, setSavingName] = useState(false);
-  const [displayNames, setDisplayNames] = useState<Record<string, string>>({});
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [selectedIcon, setSelectedIcon] = useState("heart");
+  const [savingSetup, setSavingSetup] = useState(false);
+  const [expandedPost, setExpandedPost] = useState<string | null>(null);
+  const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
+  const [commentingOn, setCommentingOn] = useState<string | null>(null);
 
   useEffect(() => {
     checkDisplayName();
-    fetchMessages();
+    fetchPosts();
 
-    const channel = supabase
-      .channel("community")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_messages" }, (payload) => {
-        const msg = payload.new as Message;
-        const { hasPHI } = containsPHI(msg.content);
-        if (hasPHI) {
-          supabase.from("community_messages").delete().eq("id", msg.id).then();
-          return;
-        }
-        setMessages(prev => [...prev, msg]);
-        if (!displayNames[msg.user_id]) {
-          fetchDisplayNameForUser(msg.user_id);
-        }
+    const postChannel = supabase
+      .channel("community-posts")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_posts" }, (payload) => {
+        setPosts(prev => [payload.new as Post, ...prev]);
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "community_messages" }, (payload) => {
-        setMessages(prev => prev.filter(m => m.id !== (payload.old as any).id));
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "community_posts" }, (payload) => {
+        setPosts(prev => prev.filter(p => p.id !== (payload.old as any).id));
       })
       .subscribe();
 
-    return () => { supabase.removeChannel(channel); };
-  }, []);
+    const commentChannel = supabase
+      .channel("community-comments")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_comments" }, (payload) => {
+        const c = payload.new as Comment;
+        setComments(prev => ({
+          ...prev,
+          [c.post_id]: [...(prev[c.post_id] || []), c],
+        }));
+      })
+      .subscribe();
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    return () => {
+      supabase.removeChannel(postChannel);
+      supabase.removeChannel(commentChannel);
+    };
+  }, []);
 
   const checkDisplayName = async () => {
     if (!user) return;
@@ -75,120 +111,144 @@ export function CommunityPage() {
     }
   };
 
-  const fetchDisplayNameForUser = async (userId: string) => {
+  const fetchPosts = async () => {
     const { data } = await supabase
-      .from("profiles")
-      .select("community_display_name, full_name")
-      .eq("user_id", userId)
-      .maybeSingle();
-    if (data) {
-      setDisplayNames(prev => ({
-        ...prev,
-        [userId]: data.community_display_name || data.full_name?.split(" ")[0] || "Mama",
-      }));
-    }
-  };
-
-  const fetchMessages = async () => {
-    const { data } = await supabase
-      .from("community_messages")
+      .from("community_posts")
       .select("*")
-      .order("created_at", { ascending: true })
-      .limit(100);
-    const msgs = (data as Message[]) || [];
-    setMessages(msgs);
-    const userIds = [...new Set(msgs.map(m => m.user_id))];
-    for (const uid of userIds) {
-      fetchDisplayNameForUser(uid);
-    }
+      .order("created_at", { ascending: false })
+      .limit(50);
+    setPosts((data as Post[]) || []);
   };
 
-  const saveDisplayName = async () => {
-    if (!nameInput.trim() || !user) return;
-    const { hasPHI, reason } = containsPHI(nameInput.trim());
-    if (hasPHI) {
-      toast({
-        title: "Name blocked",
-        description: `Using ${reason}s as display name is not allowed for safety.`,
-        variant: "destructive",
-      });
-      return;
+  const fetchComments = async (postId: string) => {
+    if (comments[postId]) return;
+    const { data } = await supabase
+      .from("community_comments")
+      .select("*")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true });
+    setComments(prev => ({ ...prev, [postId]: (data as Comment[]) || [] }));
+  };
+
+  const validateName = (name: string): boolean => {
+    // Check against user's real name
+    const realName = user?.user_metadata?.full_name || "";
+    const nameParts = realName.toLowerCase().split(/\s+/).filter((p: string) => p.length > 2);
+    const inputLower = name.toLowerCase();
+    for (const part of nameParts) {
+      if (inputLower.includes(part)) {
+        toast({
+          title: "Name rejected",
+          description: "Your display name cannot contain parts of your real name for privacy.",
+          variant: "destructive",
+        });
+        return false;
+      }
     }
-    setSavingName(true);
+    const { hasPHI, reason } = containsPHI(name);
+    if (hasPHI) {
+      toast({ title: "Name blocked", description: `Using ${reason}s is not allowed.`, variant: "destructive" });
+      return false;
+    }
+    return true;
+  };
+
+  const saveSetup = async () => {
+    if (!nameInput.trim() || !user) return;
+    if (!validateName(nameInput.trim())) return;
+    setSavingSetup(true);
     await supabase.from("profiles")
       .update({ community_display_name: nameInput.trim() } as any)
       .eq("user_id", user.id);
     setDisplayName(nameInput.trim());
-    setShowNamePrompt(false);
-    setSavingName(false);
-    toast({ title: "Display name updated" });
+    setAvatarIcon(selectedIcon);
+    setShowSetup(false);
+    setSavingSetup(false);
+    toast({ title: "Profile updated!" });
   };
 
-  const sendMessage = async () => {
-    if (!newMsg.trim() || !user || sending) return;
-
+  const createPost = async () => {
+    if (!newPost.trim() || !user || posting) return;
     if (!displayName) {
-      setShowNamePrompt(true);
+      setShowSetup(true);
       return;
     }
-
-    // Check single message PHI
-    const { hasPHI, reason } = containsPHI(newMsg.trim());
+    const { hasPHI, reason } = containsPHI(newPost.trim());
     if (hasPHI) {
-      toast({
-        title: "Message blocked",
-        description: `Sharing ${reason}s is not allowed in the community for your safety.`,
-        variant: "destructive",
-      });
+      toast({ title: "Post blocked", description: `Sharing ${reason}s is not allowed for your safety.`, variant: "destructive" });
       return;
     }
-
-    // Anti-splitting: check recent messages from this user
-    const myRecentMessages = messages
-      .filter(m => m.user_id === user.id)
-      .slice(-5)
-      .map(m => m.content);
-    
-    const { isSplit, reason: splitReason } = detectSplitPHI(myRecentMessages, newMsg.trim());
-    if (isSplit) {
-      toast({
-        title: "Message blocked",
-        description: `It looks like you're trying to share a ${splitReason} across multiple messages. This is not allowed for your safety.`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    setSending(true);
-    await supabase.from("community_messages").insert({
+    setPosting(true);
+    await supabase.from("community_posts").insert({
       user_id: user.id,
-      content: newMsg.trim(),
-    });
-    setNewMsg("");
-    setSending(false);
+      content: newPost.trim(),
+      display_name: displayName,
+      avatar_icon: avatarIcon,
+    } as any);
+    setNewPost("");
+    setPosting(false);
   };
 
-  const getNameForUser = (userId: string) => {
-    if (userId === user?.id) return displayName || "You";
-    return displayNames[userId] || "Mama";
+  const addComment = async (postId: string) => {
+    const text = commentInputs[postId]?.trim();
+    if (!text || !user || !displayName) return;
+    const { hasPHI, reason } = containsPHI(text);
+    if (hasPHI) {
+      toast({ title: "Comment blocked", description: `Sharing ${reason}s is not allowed.`, variant: "destructive" });
+      return;
+    }
+    setCommentingOn(postId);
+    await supabase.from("community_comments").insert({
+      post_id: postId,
+      user_id: user.id,
+      content: text,
+      display_name: displayName,
+      avatar_icon: avatarIcon,
+    } as any);
+    setCommentInputs(prev => ({ ...prev, [postId]: "" }));
+    setCommentingOn(null);
+  };
+
+  const deletePost = async (postId: string) => {
+    await supabase.from("community_posts").delete().eq("id", postId);
+    setPosts(prev => prev.filter(p => p.id !== postId));
+  };
+
+  const toggleComments = (postId: string) => {
+    if (expandedPost === postId) {
+      setExpandedPost(null);
+    } else {
+      setExpandedPost(postId);
+      fetchComments(postId);
+    }
+  };
+
+  const renderAvatar = (iconId: string, size = "w-8 h-8") => {
+    const av = getAvatarIcon(iconId);
+    const Icon = av.icon;
+    return (
+      <div className={`${size} rounded-full bg-secondary flex items-center justify-center shrink-0`}>
+        <Icon className={`${size === "w-8 h-8" ? "h-4 w-4" : "h-3 w-3"} ${av.color}`} />
+      </div>
+    );
   };
 
   return (
-    <div className="max-w-md mx-auto px-4 pt-5 flex flex-col h-[calc(100vh-5rem)]">
+    <div className="max-w-md mx-auto px-4 pt-5 pb-24">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-maternal-purple-light flex items-center justify-center">
             <Users className="h-4 w-4 text-maternal-purple" />
           </div>
           <div>
             <h2 className="text-base font-display font-bold text-foreground">Mamas Community</h2>
-            <p className="text-[10px] text-muted-foreground">Safe space for support</p>
+            <p className="text-[10px] text-muted-foreground">Share, support, connect</p>
           </div>
         </div>
         {displayName && (
           <button
-            onClick={() => { setNameInput(displayName); setShowNamePrompt(true); }}
+            onClick={() => { setNameInput(displayName); setShowSetup(true); }}
             className="flex items-center gap-1 text-[10px] text-primary font-medium hover:underline"
           >
             <Edit2 className="h-3 w-3" /> {displayName}
@@ -197,104 +257,191 @@ export function CommunityPage() {
       </div>
 
       {/* Safety Banner */}
-      <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
+      <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-4 flex items-center gap-2 border border-accent/15">
         <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
         <p className="text-[10px] text-foreground">
-          Personal info (phone, email, contacts) is automatically blocked — even across multiple messages.
+          All users are anonymous. Personal info is blocked. Do NOT use your real name as username.
         </p>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto space-y-2.5 mb-3">
-        {messages.length === 0 && (
+      {/* New Post */}
+      <div className="bg-card rounded-2xl border border-border p-3 mb-4">
+        <Textarea
+          value={newPost}
+          onChange={e => setNewPost(e.target.value)}
+          placeholder="Share with the community..."
+          className="border-0 bg-transparent resize-none text-sm p-0 min-h-[60px] focus-visible:ring-0"
+          rows={2}
+        />
+        <div className="flex justify-end mt-2">
+          <Button
+            onClick={createPost}
+            disabled={!newPost.trim() || posting}
+            size="sm"
+            className="gradient-maternal text-primary-foreground rounded-full px-4 h-8 text-xs"
+          >
+            <Plus className="h-3 w-3 mr-1" /> Post
+          </Button>
+        </div>
+      </div>
+
+      {/* Posts Feed */}
+      <div className="space-y-3">
+        {posts.length === 0 && (
           <div className="text-center py-16">
             <div className="w-12 h-12 rounded-2xl bg-maternal-purple-light flex items-center justify-center mx-auto mb-3">
               <MessageCircle className="h-5 w-5 text-maternal-purple" />
             </div>
-            <p className="text-sm font-semibold text-foreground mb-1">Start the conversation</p>
+            <p className="text-sm font-semibold text-foreground mb-1">No posts yet</p>
             <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
-              Share your journey, ask questions, and support each other.
+              Be the first to share something with the community.
             </p>
           </div>
         )}
+
         <AnimatePresence>
-          {messages.map(msg => {
-            const isOwn = msg.user_id === user?.id;
+          {posts.map(post => {
+            const isOwn = post.user_id === user?.id;
+            const postComments = comments[post.id] || [];
+            const isExpanded = expandedPost === post.id;
+
             return (
               <motion.div
-                key={msg.id}
-                initial={{ opacity: 0, y: 6 }}
+                key={post.id}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95 }}
-                className={`flex ${isOwn ? "justify-end" : "justify-start"}`}
+                className="bg-card rounded-2xl border border-border overflow-hidden"
               >
-                <div className={`max-w-[78%] px-3.5 py-2.5 rounded-2xl text-sm ${
-                  isOwn
-                    ? "gradient-maternal text-primary-foreground rounded-br-md"
-                    : "bg-card text-card-foreground border border-border rounded-bl-md"
-                }`}>
-                  {!isOwn && (
-                    <p className="text-[10px] font-semibold mb-0.5 opacity-70">
-                      {getNameForUser(msg.user_id)}
-                    </p>
-                  )}
-                  <p className="leading-relaxed">{msg.content}</p>
-                  <p className="text-[9px] opacity-50 mt-1 text-right">
-                    {new Date(msg.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </p>
+                <div className="p-3.5">
+                  {/* Post Header */}
+                  <div className="flex items-center gap-2.5 mb-2">
+                    {renderAvatar(post.avatar_icon)}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
+                      <p className="text-[9px] text-muted-foreground">
+                        {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    {isOwn && (
+                      <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Post Content */}
+                  <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
+
+                  {/* Comment Toggle */}
+                  <button
+                    onClick={() => toggleComments(post.id)}
+                    className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {postComments.length > 0 ? `${postComments.length} comment(s)` : "Comment"}
+                    {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                  </button>
                 </div>
+
+                {/* Comments Section */}
+                <AnimatePresence>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ height: 0, opacity: 0 }}
+                      animate={{ height: "auto", opacity: 1 }}
+                      exit={{ height: 0, opacity: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
+                        {postComments.length === 0 && (
+                          <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
+                        )}
+                        {postComments.map(c => (
+                          <div key={c.id} className="flex gap-2 py-1.5">
+                            {renderAvatar(c.avatar_icon, "w-6 h-6")}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
+                                <span className="text-[9px] text-muted-foreground">
+                                  {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                </span>
+                              </div>
+                              <p className="text-xs text-foreground">{c.content}</p>
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Comment Input */}
+                        {displayName && (
+                          <div className="flex gap-2 mt-2">
+                            <Input
+                              value={commentInputs[post.id] || ""}
+                              onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
+                              onKeyDown={e => e.key === "Enter" && addComment(post.id)}
+                              placeholder="Write a comment..."
+                              className="text-xs h-8 rounded-full bg-card"
+                            />
+                            <Button
+                              onClick={() => addComment(post.id)}
+                              disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
+                              size="icon"
+                              className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
+                            >
+                              <Send className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             );
           })}
         </AnimatePresence>
-        <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="flex gap-2 pb-2">
-        <Input
-          value={newMsg}
-          onChange={e => setNewMsg(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && sendMessage()}
-          placeholder="Share with the community..."
-          className="rounded-full bg-card border-border text-sm"
-        />
-        <Button
-          onClick={sendMessage}
-          disabled={!newMsg.trim() || sending}
-          size="icon"
-          className="rounded-full gradient-maternal text-primary-foreground shrink-0 h-10 w-10"
-        >
-          <Send className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {/* Display Name Dialog */}
-      <Dialog open={showNamePrompt} onOpenChange={setShowNamePrompt}>
+      {/* Setup Dialog */}
+      <Dialog open={showSetup} onOpenChange={setShowSetup}>
         <DialogContent className="sm:max-w-sm rounded-2xl">
           <DialogHeader>
             <DialogTitle className="text-center font-display">
-              {displayName ? "Edit Display Name" : "Choose Your Display Name"}
+              {displayName ? "Edit Profile" : "Join the Community"}
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground text-center">
-            {displayName
-              ? "Update your community display name."
-              : "Pick a nickname for the community. This keeps your identity private."}
+            Pick a nickname and avatar. <strong>Do NOT use your real name</strong> — names containing your real name will be rejected.
           </p>
           <Input
             value={nameInput}
             onChange={e => setNameInput(e.target.value)}
             placeholder="e.g. SunshineQueen, MamaBear..."
             className="text-center"
-            onKeyDown={e => e.key === "Enter" && saveDisplayName()}
+            onKeyDown={e => e.key === "Enter" && saveSetup()}
           />
+          <div className="flex justify-center gap-2">
+            {AVATAR_ICONS.map(av => {
+              const Icon = av.icon;
+              return (
+                <button
+                  key={av.id}
+                  onClick={() => setSelectedIcon(av.id)}
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                    selectedIcon === av.id ? "bg-primary/15 ring-2 ring-primary" : "bg-secondary hover:bg-muted"
+                  }`}
+                >
+                  <Icon className={`h-5 w-5 ${av.color}`} />
+                </button>
+              );
+            })}
+          </div>
           <Button
-            onClick={saveDisplayName}
-            disabled={!nameInput.trim() || savingName}
+            onClick={saveSetup}
+            disabled={!nameInput.trim() || savingSetup}
             className="w-full gradient-maternal text-primary-foreground"
           >
-            {savingName ? "Saving..." : displayName ? "Update" : "Join Community"}
+            {savingSetup ? "Saving..." : displayName ? "Update" : "Join Community"}
           </Button>
         </DialogContent>
       </Dialog>

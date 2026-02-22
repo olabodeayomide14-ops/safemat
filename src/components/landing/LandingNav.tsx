@@ -22,7 +22,7 @@ export function LandingNav() {
               <Shield className="w-4 h-4 text-primary-foreground" />
             </div>
             <span className="text-lg font-display font-bold text-foreground tracking-tight">
-              Mat<span className="text-primary">Safe</span>
+              Safe<span className="text-primary">Maternal</span>
             </span>
           </Link>
 

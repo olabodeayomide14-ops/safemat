@@ -223,7 +223,7 @@ export default function OperatorDashboard() {
               <Shield className="w-5 h-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-lg font-display font-bold text-foreground">MatSafe Operator</h1>
+              <h1 className="text-lg font-display font-bold text-foreground">SafeMaternal Operator</h1>
               <p className="text-xs text-muted-foreground">Platform Super-Admin</p>
             </div>
           </div>
