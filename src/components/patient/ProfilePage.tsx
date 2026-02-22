@@ -12,7 +12,7 @@ interface ProfilePageProps {
 
 export function ProfilePage({ patient }: ProfilePageProps) {
   const { user, signOut } = useAuth();
-  const { isDark, toggle } = useTheme();
+  const { isDark, toggle } = useTheme("patient");
 
   return (
     <div className="max-w-md mx-auto px-4 pt-6 pb-24">

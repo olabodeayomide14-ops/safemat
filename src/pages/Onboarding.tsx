@@ -52,28 +52,42 @@ export default function Onboarding() {
     setLoading(true);
 
     try {
-      // Upsert patient record (handles case where hospital already enrolled patient)
-      const { error: patientError } = await supabase.from("patients").upsert({
-        user_id: user.id,
-        due_date: data.dueDate || null,
-        last_period_date: data.lastPeriodDate || null,
-        blood_type: data.bloodType || null,
-        emergency_contact_name: data.emergencyContactName || null,
-        emergency_contact_phone: data.emergencyContactPhone || null,
-        onboarding_completed: true,
-      }, { onConflict: 'user_id' });
-      if (patientError) throw patientError;
+      // First check if patient record exists
+      const { data: existingPatient } = await supabase
+        .from("patients")
+        .select("id")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-      // Assign patient role (ignore if already exists)
-      const { error: roleError } = await supabase.from("user_roles").upsert({
-        user_id: user.id,
-        role: "patient" as any,
-      }, { onConflict: 'user_id,role' } as any);
-      if (roleError && !roleError.message.includes("duplicate")) throw roleError;
+      if (existingPatient) {
+        // Update existing patient record
+        const { error: patientError } = await supabase.from("patients").update({
+          due_date: data.dueDate || null,
+          last_period_date: data.lastPeriodDate || null,
+          blood_type: data.bloodType || null,
+          emergency_contact_name: data.emergencyContactName || null,
+          emergency_contact_phone: data.emergencyContactPhone || null,
+          onboarding_completed: true,
+        }).eq("user_id", user.id);
+        if (patientError) throw patientError;
+      } else {
+        // Insert new patient record
+        const { error: patientError } = await supabase.from("patients").insert({
+          user_id: user.id,
+          due_date: data.dueDate || null,
+          last_period_date: data.lastPeriodDate || null,
+          blood_type: data.bloodType || null,
+          emergency_contact_name: data.emergencyContactName || null,
+          emergency_contact_phone: data.emergencyContactPhone || null,
+          onboarding_completed: true,
+        });
+        if (patientError) throw patientError;
+      }
 
       toast({ title: "Profile complete! 🎉", description: "Welcome to SafeMaternal." });
       navigate("/dashboard");
     } catch (error: any) {
+      console.error("Onboarding error:", error);
       toast({ title: "Error", description: error.message, variant: "destructive" });
     } finally {
       setLoading(false);

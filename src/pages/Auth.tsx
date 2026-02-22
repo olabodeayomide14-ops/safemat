@@ -162,8 +162,40 @@ export default function AuthPage() {
 
     try {
       if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        const { data: loginData, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
+
+        // Validate user role matches the selected login role
+        if (loginData.user) {
+          const { data: roles } = await supabase
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", loginData.user.id);
+
+          const userRoles = (roles || []).map(r => r.role);
+          const roleMap: Record<RoleOption, string[]> = {
+            patient: ["patient"],
+            hospital: ["hospital_primary_admin", "hospital_secondary_admin"],
+            clinician: ["clinician"],
+            operator: ["operator"],
+          };
+
+          const expectedRoles = roleMap[selectedRole];
+          const hasCorrectRole = userRoles.some(r => expectedRoles.includes(r));
+
+          if (!hasCorrectRole) {
+            await supabase.auth.signOut();
+            const roleLabel = selectedRole === "hospital" ? "Hospital Admin/Doctor" : selectedRole === "clinician" ? "Clinician/Midwife" : selectedRole.charAt(0).toUpperCase() + selectedRole.slice(1);
+            toast({
+              title: "Wrong account type",
+              description: `This account is not registered as ${roleLabel}. Please select the correct role to login.`,
+              variant: "destructive",
+            });
+            setLoading(false);
+            return;
+          }
+        }
+
         toast({ title: "Welcome back!" });
         navigate("/");
       } else {
