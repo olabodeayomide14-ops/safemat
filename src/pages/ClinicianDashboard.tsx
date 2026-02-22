@@ -325,7 +325,7 @@ export default function ClinicianDashboard() {
             <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
               <Stethoscope className="w-4 h-4 text-primary-foreground" />
             </div>
-            <span className="font-display font-bold text-foreground text-base">SafeMat</span>
+            <span className="font-display font-bold text-foreground text-base">SafeMaternal</span>
           </div>
         </header>
         <div className="max-w-3xl mx-auto px-4 py-4">
@@ -355,7 +355,7 @@ export default function ClinicianDashboard() {
             <div className="w-9 h-9 rounded-xl gradient-maternal flex items-center justify-center">
               <Stethoscope className="w-4 h-4 text-primary-foreground" />
             </div>
-            <span className="font-display font-bold text-foreground text-base">SafeMat</span>
+            <span className="font-display font-bold text-foreground text-base">SafeMaternal</span>
           </div>
           <div className="flex items-center gap-2">
             <button

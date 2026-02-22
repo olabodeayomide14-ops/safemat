@@ -4,9 +4,9 @@ const tabs = [
   { id: "home", icon: Home, label: "Home" },
   { id: "checkin", icon: ClipboardCheck, label: "Check-in" },
   { id: "vitals", icon: Activity, label: "Vitals" },
-  { id: "chat", icon: Stethoscope, label: "Dr/Midwife" },
+  { id: "chat", icon: Stethoscope, label: "Doctor" },
   { id: "community", icon: MessageCircle, label: "Mamas" },
-  { id: "ai", icon: Sparkles, label: "Ask AI" },
+  { id: "ai", icon: Sparkles, label: "AI" },
   { id: "profile", icon: User, label: "Me" },
 ];
 
