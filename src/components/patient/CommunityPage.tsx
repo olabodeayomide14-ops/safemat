@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Send, MessageCircle, Shield, Users, Edit2 } from "lucide-react";
-import { containsPHI } from "@/lib/phiFilter";
+import { containsPHI, detectSplitPHI } from "@/lib/phiFilter";
 import { toast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -132,11 +132,28 @@ export function CommunityPage() {
       return;
     }
 
+    // Check single message PHI
     const { hasPHI, reason } = containsPHI(newMsg.trim());
     if (hasPHI) {
       toast({
         title: "Message blocked",
         description: `Sharing ${reason}s is not allowed in the community for your safety.`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Anti-splitting: check recent messages from this user
+    const myRecentMessages = messages
+      .filter(m => m.user_id === user.id)
+      .slice(-5)
+      .map(m => m.content);
+    
+    const { isSplit, reason: splitReason } = detectSplitPHI(myRecentMessages, newMsg.trim());
+    if (isSplit) {
+      toast({
+        title: "Message blocked",
+        description: `It looks like you're trying to share a ${splitReason} across multiple messages. This is not allowed for your safety.`,
         variant: "destructive",
       });
       return;
@@ -179,11 +196,11 @@ export function CommunityPage() {
         )}
       </div>
 
-      {/* Safety Banner - Compact */}
+      {/* Safety Banner */}
       <div className="bg-maternal-green-light rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
         <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
         <p className="text-[10px] text-foreground">
-          Personal info (phone, email, contacts) is automatically blocked for your safety.
+          Personal info (phone, email, contacts) is automatically blocked — even across multiple messages.
         </p>
       </div>
 

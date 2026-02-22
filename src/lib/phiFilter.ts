@@ -48,3 +48,48 @@ export function containsPHI(text: string): { hasPHI: boolean; reason: string } {
 
   return { hasPHI: false, reason: "" };
 }
+
+/**
+ * Anti-splitting detection: checks if a user's recent messages,
+ * when concatenated with the new message, form a phone number or
+ * contain excessive digit sequences that could be a split number.
+ * 
+ * @param recentMessages - The user's last N messages (content strings, oldest first)
+ * @param newMessage - The message being sent now
+ * @returns Object with isSplit boolean and reason
+ */
+export function detectSplitPHI(
+  recentMessages: string[],
+  newMessage: string
+): { isSplit: boolean; reason: string } {
+  // Combine last few messages + new message, extract all digits
+  const allTexts = [...recentMessages, newMessage];
+  
+  // Check sliding windows of 2-5 consecutive messages
+  for (let windowSize = 2; windowSize <= Math.min(allTexts.length, 6); windowSize++) {
+    const windowStart = allTexts.length - windowSize;
+    const window = allTexts.slice(windowStart);
+    
+    // Concatenate and extract digits only
+    const combined = window.join(" ");
+    const digitsOnly = combined.replace(/\D/g, "");
+    
+    // If combining recent messages yields 7+ digits, likely a split phone number
+    if (digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+      // Make sure at least 2 messages contributed digits
+      const msgsWithDigits = window.filter(m => /\d/.test(m)).length;
+      if (msgsWithDigits >= 2) {
+        return { isSplit: true, reason: "split phone number" };
+      }
+    }
+    
+    // Also check if concatenated text matches phone patterns
+    const combinedNoSpaces = window.map(m => m.trim()).join("");
+    const { hasPHI, reason } = containsPHI(combinedNoSpaces);
+    if (hasPHI && reason === "phone number") {
+      return { isSplit: true, reason: "split phone number" };
+    }
+  }
+  
+  return { isSplit: false, reason: "" };
+}
