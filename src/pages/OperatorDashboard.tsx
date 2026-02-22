@@ -11,10 +11,17 @@ import {
   CheckCircle, XCircle, Clock, BarChart3, Stethoscope, Star,
   ChevronDown, ChevronUp, Phone, Mail, UserPlus, MessageCircle,
   Mic, Video, Eye, ChevronRight, AlertTriangle, Activity,
-  Heart, Baby, Search,
+  Heart, Baby, Search, BookOpen, Plus, Pencil, Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { NotificationSettings } from "@/components/NotificationSettings";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -22,7 +29,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-type Section = "overview" | "hospitals" | "clinicians" | "patients" | "assign" | "recordings" | "community" | "users" | "settings";
+type Section = "overview" | "hospitals" | "clinicians" | "patients" | "assign" | "recordings" | "community" | "users" | "education" | "settings";
 
 export default function OperatorDashboard() {
   const { signOut } = useAuth();
@@ -45,6 +52,9 @@ export default function OperatorDashboard() {
   const [patientRecordings, setPatientRecordings] = useState<any[]>([]);
   const [patientChatMessages, setPatientChatMessages] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [educationArticles, setEducationArticles] = useState<any[]>([]);
+  const [editingArticle, setEditingArticle] = useState<any>(null);
+  const [articleForm, setArticleForm] = useState({ title: "", content: "", summary: "", pregnancy_week: "", category: "general", external_link: "", published: false });
 
   useEffect(() => { fetchData(); }, []);
 
@@ -95,6 +105,10 @@ export default function OperatorDashboard() {
       totalClinicians: allClinicians.filter((c: any) => c.approval_status === "approved").length,
       pendingClinicians: allClinicians.filter((c: any) => c.approval_status === "pending").length,
     });
+
+    // Fetch education articles
+    const { data: articlesData } = await supabase.from("education_articles").select("*").order("pregnancy_week", { ascending: true });
+    setEducationArticles(articlesData || []);
   };
 
   const getProfileName = (userId: string) => {
@@ -196,6 +210,7 @@ export default function OperatorDashboard() {
     { id: "recordings", icon: Mic, label: "Call Recordings" },
     { id: "community", icon: MessageCircle, label: "Community" },
     { id: "users", icon: Users, label: "Users" },
+    { id: "education", icon: BookOpen, label: "Education" },
     { id: "settings", icon: Shield, label: "Settings" },
   ];
 
@@ -714,7 +729,163 @@ export default function OperatorDashboard() {
           </motion.div>
         )}
 
-        {/* SETTINGS */}
+        {/* EDUCATION */}
+        {activeSection === "education" && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-foreground">Patient Education Content</h3>
+              <Button size="sm" onClick={() => {
+                setEditingArticle("new");
+                setArticleForm({ title: "", content: "", summary: "", pregnancy_week: "", category: "general", external_link: "", published: false });
+              }} className="gradient-maternal text-primary-foreground">
+                <Plus className="h-4 w-4 mr-1" /> Add Article
+              </Button>
+            </div>
+
+            {/* Article Form */}
+            {editingArticle && (
+              <div className="bg-card rounded-lg border border-border p-5 mb-6 space-y-4">
+                <h4 className="font-semibold text-foreground">{editingArticle === "new" ? "New Article" : "Edit Article"}</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Title *</Label>
+                    <Input value={articleForm.title} onChange={e => setArticleForm({ ...articleForm, title: e.target.value })} placeholder="Article title" className="mt-1" />
+                  </div>
+                  <div>
+                    <Label>Pregnancy Week (1-42) *</Label>
+                    <Input type="number" min={1} max={42} value={articleForm.pregnancy_week} onChange={e => setArticleForm({ ...articleForm, pregnancy_week: e.target.value })} placeholder="e.g. 12" className="mt-1" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label>Category</Label>
+                    <Select value={articleForm.category} onValueChange={v => setArticleForm({ ...articleForm, category: v })}>
+                      <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="general">General</SelectItem>
+                        <SelectItem value="nutrition">Nutrition</SelectItem>
+                        <SelectItem value="fitness">Fitness</SelectItem>
+                        <SelectItem value="wellness">Wellness</SelectItem>
+                        <SelectItem value="safety">Safety</SelectItem>
+                        <SelectItem value="birth-prep">Birth Prep</SelectItem>
+                        <SelectItem value="postpartum">Postpartum</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label>External Link</Label>
+                    <Input value={articleForm.external_link} onChange={e => setArticleForm({ ...articleForm, external_link: e.target.value })} placeholder="https://..." className="mt-1" />
+                  </div>
+                </div>
+                <div>
+                  <Label>Summary</Label>
+                  <Input value={articleForm.summary} onChange={e => setArticleForm({ ...articleForm, summary: e.target.value })} placeholder="Brief summary" className="mt-1" />
+                </div>
+                <div>
+                  <Label>Content *</Label>
+                  <Textarea value={articleForm.content} onChange={e => setArticleForm({ ...articleForm, content: e.target.value })} placeholder="Full article content..." className="mt-1" rows={5} />
+                </div>
+                <div className="flex items-center gap-2">
+                  <input type="checkbox" id="published" checked={articleForm.published} onChange={e => setArticleForm({ ...articleForm, published: e.target.checked })} />
+                  <label htmlFor="published" className="text-sm text-foreground">Published (visible to patients)</label>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" onClick={() => setEditingArticle(null)}>Cancel</Button>
+                  <Button className="gradient-maternal text-primary-foreground" onClick={async () => {
+                    if (!articleForm.title || !articleForm.content || !articleForm.pregnancy_week) {
+                      toast({ title: "Fill in required fields", variant: "destructive" });
+                      return;
+                    }
+                    const currentUser = (await supabase.auth.getUser()).data.user;
+                    const payload = {
+                      title: articleForm.title,
+                      content: articleForm.content,
+                      summary: articleForm.summary || null,
+                      pregnancy_week: parseInt(articleForm.pregnancy_week),
+                      category: articleForm.category,
+                      external_link: articleForm.external_link || null,
+                      published: articleForm.published,
+                      created_by: currentUser?.id,
+                    };
+                    if (editingArticle === "new") {
+                      const { error } = await supabase.from("education_articles").insert(payload as any);
+                      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+                      toast({ title: "Article created" });
+                    } else {
+                      const { error } = await supabase.from("education_articles").update(payload as any).eq("id", editingArticle);
+                      if (error) { toast({ title: "Error", description: error.message, variant: "destructive" }); return; }
+                      toast({ title: "Article updated" });
+                    }
+                    setEditingArticle(null);
+                    fetchData();
+                  }}>
+                    {editingArticle === "new" ? "Create" : "Update"}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {/* Articles Table */}
+            <div className="bg-card rounded-lg border border-border overflow-hidden">
+              <table className="w-full text-sm">
+                <thead className="bg-secondary">
+                  <tr>
+                    <th className="text-left px-4 py-3 text-muted-foreground font-medium">Week</th>
+                    <th className="text-left px-4 py-3 text-muted-foreground font-medium">Title</th>
+                    <th className="text-left px-4 py-3 text-muted-foreground font-medium">Category</th>
+                    <th className="text-left px-4 py-3 text-muted-foreground font-medium">Status</th>
+                    <th className="text-right px-4 py-3 text-muted-foreground font-medium">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {educationArticles.length === 0 ? (
+                    <tr><td colSpan={5} className="px-4 py-8 text-center text-muted-foreground text-sm">No articles yet. Add your first one!</td></tr>
+                  ) : (
+                    educationArticles.map((a: any) => (
+                      <tr key={a.id} className="border-t border-border">
+                        <td className="px-4 py-3 font-medium text-foreground">Week {a.pregnancy_week}</td>
+                        <td className="px-4 py-3 text-foreground">{a.title}</td>
+                        <td className="px-4 py-3"><span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">{a.category}</span></td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-medium ${a.published ? "bg-maternal-green-light text-accent" : "bg-maternal-amber-light text-maternal-amber"}`}>
+                            {a.published ? "Published" : "Draft"}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex justify-end gap-1">
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0" onClick={() => {
+                              setEditingArticle(a.id);
+                              setArticleForm({
+                                title: a.title,
+                                content: a.content,
+                                summary: a.summary || "",
+                                pregnancy_week: String(a.pregnancy_week),
+                                category: a.category,
+                                external_link: a.external_link || "",
+                                published: a.published,
+                              });
+                            }}>
+                              <Pencil className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-destructive" onClick={async () => {
+                              await supabase.from("education_articles").delete().eq("id", a.id);
+                              toast({ title: "Article deleted" });
+                              fetchData();
+                            }}>
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </motion.div>
+        )}
+
+
         {activeSection === "settings" && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="max-w-lg">
             <h3 className="text-lg font-semibold text-foreground mb-4">Notification Settings</h3>

@@ -29,14 +29,7 @@ const DANGER_SIGNS = [
   "Seizures or convulsions",
 ];
 
-const EDUCATION_ARTICLES = [
-  { title: "Nutrition in Pregnancy", desc: "Essential nutrients and diet tips for each trimester", icon: "🥗", category: "Nutrition" },
-  { title: "Safe Exercise Guide", desc: "Stay active safely throughout your pregnancy", icon: "🏃‍♀️", category: "Fitness" },
-  { title: "Mental Health & Wellbeing", desc: "Managing stress, anxiety and mood changes", icon: "🧠", category: "Wellness" },
-  { title: "Preparing for Labour", desc: "What to expect and how to prepare", icon: "🏥", category: "Birth Prep" },
-  { title: "Breastfeeding Basics", desc: "Getting started with breastfeeding", icon: "👶", category: "Postpartum" },
-  { title: "Warning Signs to Watch", desc: "When to call your doctor immediately", icon: "⚠️", category: "Safety" },
-];
+// Education articles now fetched from database
 
 export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardHomeProps) {
   const { user } = useAuth();
@@ -48,6 +41,7 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
   const [showCallModal, setShowCallModal] = useState(false);
   const [callsUsed, setCallsUsed] = useState(0);
   const [doctorName, setDoctorName] = useState("Your Doctor/Midwife");
+  const [educationArticles, setEducationArticles] = useState<any[]>([]);
   const [showDangerSigns, setShowDangerSigns] = useState(false);
   const [showEducation, setShowEducation] = useState(false);
 
@@ -75,8 +69,22 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
       fetchLatestVitals();
       fetchDoctor();
       fetchCallUsage();
+      fetchEducation();
     }
   }, [patient]);
+
+  const fetchEducation = async () => {
+    const { data } = await supabase.from("education_articles").select("*").eq("published", true).order("pregnancy_week", { ascending: true });
+    // Filter to articles relevant to current week (±3 weeks) or show all if no week
+    if (data) {
+      if (weeksPregnant) {
+        const relevant = data.filter((a: any) => Math.abs(a.pregnancy_week - weeksPregnant) <= 3);
+        setEducationArticles(relevant.length > 0 ? relevant : data.slice(0, 6));
+      } else {
+        setEducationArticles(data.slice(0, 6));
+      }
+    }
+  };
 
   const fetchDailyInsight = async () => {
     setLoadingInsight(true);
@@ -363,16 +371,25 @@ export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardH
               animate={{ opacity: 1, height: "auto" }}
               className="mt-2 space-y-2"
             >
-              {EDUCATION_ARTICLES.map((article, i) => (
-                <div key={i} className="bg-card rounded-xl border border-border p-3 flex items-center gap-3">
-                  <span className="text-lg">{article.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-foreground">{article.title}</p>
-                    <p className="text-[10px] text-muted-foreground">{article.desc}</p>
+              {educationArticles.length === 0 ? (
+                <p className="text-xs text-muted-foreground p-3">No education articles available yet. Check back soon!</p>
+              ) : (
+                educationArticles.map((article: any) => (
+                  <div key={article.id} className="bg-card rounded-lg border border-border p-3 flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center shrink-0">
+                      <BookOpen className="h-4 w-4 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-semibold text-foreground">{article.title}</p>
+                      <p className="text-[10px] text-muted-foreground">{article.summary || `Week ${article.pregnancy_week}`}</p>
+                    </div>
+                    <span className="text-[9px] px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">{article.category}</span>
+                    {article.external_link && (
+                      <a href={article.external_link} target="_blank" rel="noopener noreferrer" className="text-[10px] text-primary hover:underline shrink-0">Read →</a>
+                    )}
                   </div>
-                  <span className="text-[9px] px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground font-medium">{article.category}</span>
-                </div>
-              ))}
+                ))
+              )}
             </motion.div>
           )}
         </motion.div>
