@@ -338,8 +338,8 @@ export function CommunityPage() {
 
   return (
     <div className="patient-container patient-safe-bottom">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-40 patient-topbar flex-col !items-stretch">
+      {/* Section Header */}
+      <div className="px-4 pt-4 pb-0">
         <div className="patient-container-inner py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">

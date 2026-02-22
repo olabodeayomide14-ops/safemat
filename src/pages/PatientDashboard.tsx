@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { BottomNav } from "@/components/patient/BottomNav";
+import { PatientTopBar } from "@/components/patient/PatientTopBar";
 import { DashboardHome } from "@/components/patient/DashboardHome";
 import { CheckInPage } from "@/components/patient/CheckInPage";
 import { CommunityPage } from "@/components/patient/CommunityPage";
@@ -53,8 +54,14 @@ export default function PatientDashboard() {
     ? Math.max(0, 40 - Math.ceil((new Date(patient.due_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000)))
     : null;
 
+  // Screens that should NOT show the shared top bar (they have their own headers)
+  const screensWithOwnHeader = ["home"];
+
   return (
     <div ref={scrollRef} className="min-h-screen bg-background patient-safe-bottom">
+      {!screensWithOwnHeader.includes(activeTab) && (
+        <PatientTopBar patient={patient} weeksPregnant={weeksPregnant} onNavigate={setActiveTab} />
+      )}
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTab}

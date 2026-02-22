@@ -144,8 +144,8 @@ export function AppointmentsPage({ patient }: AppointmentsPageProps) {
 
   return (
     <div className="patient-container patient-safe-bottom">
-      <div className="sticky top-0 z-40 patient-topbar">
-        <div className="patient-container-inner flex items-center justify-between">
+      <div className="px-4 pt-4 pb-2">
+        <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">
               <Calendar className="h-5 w-5 text-primary" />

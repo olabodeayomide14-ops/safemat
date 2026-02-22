@@ -180,9 +180,9 @@ export function PatientChat({ patient }: PatientChatProps) {
   const remainingCredits = MAX_CHAT_CREDITS - creditsUsed;
 
   return (
-    <div className="patient-chat-container px-4 pt-4 flex flex-col h-[calc(100vh-5rem)]">
+    <div className="flex flex-col h-[calc(100vh-8rem)]">
       {/* Header */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-card/80 backdrop-blur-sm">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 rounded-full gradient-maternal-green flex items-center justify-center">
             <MessageCircle className="h-4 w-4 text-primary-foreground" />
@@ -203,14 +203,14 @@ export function PatientChat({ patient }: PatientChatProps) {
       </div>
 
       {remainingCredits <= 5 && remainingCredits > 0 && (
-        <div className="bg-maternal-amber-light rounded-lg p-2 mb-2 flex items-center gap-2">
+        <div className="bg-maternal-amber-light px-4 py-2 flex items-center gap-2">
           <AlertCircle className="h-3.5 w-3.5 text-maternal-amber shrink-0" />
           <p className="text-[10px] text-maternal-amber">{remainingCredits} chat credits remaining this month</p>
         </div>
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-3">
+      <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
         {messages.length === 0 && (
           <div className="text-center text-muted-foreground text-sm py-12">
             Send a message to {clinician.name} 💬
@@ -236,24 +236,26 @@ export function PatientChat({ patient }: PatientChatProps) {
         <div ref={bottomRef} />
       </div>
 
-      {/* Input */}
-      <div className="flex gap-2 pb-2">
-        <Input
-          value={newMsg}
-          onChange={e => setNewMsg(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && sendMessage()}
-          placeholder={creditsUsed >= MAX_CHAT_CREDITS ? "Monthly limit reached" : `Message ${clinician.name}...`}
-          disabled={creditsUsed >= MAX_CHAT_CREDITS}
-          className="rounded-full bg-card"
-        />
-        <Button
-          onClick={sendMessage}
-          disabled={!newMsg.trim() || sending || creditsUsed >= MAX_CHAT_CREDITS}
-          size="icon"
-          className="rounded-full gradient-maternal text-primary-foreground shrink-0"
-        >
-          {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        </Button>
+      {/* Sticky Input above bottom nav */}
+      <div className="sticky bottom-0 bg-background border-t border-border px-4 py-2.5">
+        <div className="flex gap-2">
+          <Input
+            value={newMsg}
+            onChange={e => setNewMsg(e.target.value)}
+            onKeyDown={e => e.key === "Enter" && sendMessage()}
+            placeholder={creditsUsed >= MAX_CHAT_CREDITS ? "Monthly limit reached" : `Message ${clinician.name}...`}
+            disabled={creditsUsed >= MAX_CHAT_CREDITS}
+            className="rounded-full bg-card"
+          />
+          <Button
+            onClick={sendMessage}
+            disabled={!newMsg.trim() || sending || creditsUsed >= MAX_CHAT_CREDITS}
+            size="icon"
+            className="rounded-full gradient-maternal text-primary-foreground shrink-0"
+          >
+            {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          </Button>
+        </div>
       </div>
 
       <CallDoctorModal

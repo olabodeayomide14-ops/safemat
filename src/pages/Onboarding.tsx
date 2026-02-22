@@ -24,11 +24,15 @@ export default function Onboarding() {
     bloodType: "",
     emergencyContactName: "",
     emergencyContactPhone: "",
+    gravidity: "",
+    parity: "",
+    activePhoneLine: "",
   });
 
   const steps = [
     { title: "Welcome to SafeMaternal 💕", subtitle: "Let's set up your pregnancy profile so we can give you the best care possible.", icon: Heart },
     { title: "When is your baby due?", subtitle: "This helps us track your pregnancy week by week.", icon: Baby },
+    { title: "Pregnancy History", subtitle: "Tell us about your pregnancy history for risk scoring.", icon: Calendar },
     { title: "Health Details", subtitle: "A few medical details for your safety.", icon: Droplets },
     { title: "Emergency Contact", subtitle: "Someone we can reach in case of an emergency.", icon: Phone },
   ];
@@ -119,7 +123,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background p-4">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background p-4 overflow-hidden">
       <div className="w-full max-w-md">
         {/* Progress */}
         <div className="flex gap-2 mb-8">

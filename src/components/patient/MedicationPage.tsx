@@ -130,9 +130,9 @@ export function MedicationPage({ patient }: MedicationPageProps) {
 
   return (
     <div className="patient-container patient-safe-bottom">
-      {/* Sticky Top Bar */}
-      <div className="sticky top-0 z-40 patient-topbar flex-col !items-stretch">
-        <div className="patient-container-inner flex items-center justify-between">
+      {/* Section Header */}
+      <div className="px-4 pt-4 pb-2">
+        <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-maternal-purple-light flex items-center justify-center">
               <Pill className="h-5 w-5 text-maternal-purple" />
@@ -150,7 +150,7 @@ export function MedicationPage({ patient }: MedicationPageProps) {
         </div>
 
         {/* Tab Bar */}
-        <div className="flex patient-container-inner gap-1">
+        <div className="flex gap-1">
           {([
             { id: "today" as MedTab, label: "Today" },
             { id: "progress" as MedTab, label: "Progress" },
