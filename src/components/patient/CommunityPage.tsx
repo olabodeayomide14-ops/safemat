@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Send, MessageCircle, Shield, Users, Edit2, Plus,
   Heart, Star, Flower2, Sun, Moon, Cloud, Sparkles,
-  ChevronDown, ChevronUp, Trash2,
+  ChevronDown, ChevronUp, Trash2, UserPlus, UserCheck, Bell,
 } from "lucide-react";
 import { containsPHI } from "@/lib/phiFilter";
 import { toast } from "@/hooks/use-toast";
@@ -38,6 +38,16 @@ interface Comment {
   created_at: string;
 }
 
+interface CommunityNotification {
+  id: string;
+  user_id: string;
+  actor_id: string;
+  type: string;
+  post_id: string | null;
+  read: boolean;
+  created_at: string;
+}
+
 const AVATAR_ICONS = [
   { id: "heart", icon: Heart, color: "text-pink-500" },
   { id: "star", icon: Star, color: "text-amber-500" },
@@ -52,7 +62,7 @@ function getAvatarIcon(iconId: string) {
   return AVATAR_ICONS.find(a => a.id === iconId) || AVATAR_ICONS[0];
 }
 
-type Tab = "feed" | "my-posts" | "my-comments";
+type Tab = "feed" | "my-posts" | "notifications";
 
 export function CommunityPage() {
   const { user } = useAuth();
@@ -72,9 +82,18 @@ export function CommunityPage() {
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [showCompose, setShowCompose] = useState(false);
 
+  // Likes & follows state
+  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
+  const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
+  const [following, setFollowing] = useState<Set<string>>(new Set());
+  const [notifications, setNotifications] = useState<CommunityNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
   useEffect(() => {
     checkDisplayName();
     fetchPosts();
+    fetchFollowing();
+    fetchNotifications();
 
     const postChannel = supabase
       .channel("community-posts")
@@ -97,9 +116,21 @@ export function CommunityPage() {
       })
       .subscribe();
 
+    const notifChannel = supabase
+      .channel("community-notifications")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "community_notifications" }, (payload) => {
+        const n = payload.new as CommunityNotification;
+        if (n.user_id === user?.id) {
+          setNotifications(prev => [n, ...prev]);
+          setUnreadCount(prev => prev + 1);
+        }
+      })
+      .subscribe();
+
     return () => {
       supabase.removeChannel(postChannel);
       supabase.removeChannel(commentChannel);
+      supabase.removeChannel(notifChannel);
     };
   }, []);
 
@@ -121,7 +152,50 @@ export function CommunityPage() {
       .select("*")
       .order("created_at", { ascending: false })
       .limit(50);
-    setPosts((data as Post[]) || []);
+    const postsData = (data as Post[]) || [];
+    setPosts(postsData);
+
+    // Fetch likes for these posts
+    if (user && postsData.length > 0) {
+      const postIds = postsData.map(p => p.id);
+      const { data: myLikes } = await supabase
+        .from("community_likes")
+        .select("post_id")
+        .eq("user_id", user.id)
+        .in("post_id", postIds);
+      setLikedPosts(new Set((myLikes || []).map(l => l.post_id)));
+
+      // Count all likes per post
+      const { data: allLikes } = await supabase
+        .from("community_likes")
+        .select("post_id")
+        .in("post_id", postIds);
+      const counts: Record<string, number> = {};
+      (allLikes || []).forEach(l => { counts[l.post_id] = (counts[l.post_id] || 0) + 1; });
+      setLikeCounts(counts);
+    }
+  };
+
+  const fetchFollowing = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("community_follows")
+      .select("following_id")
+      .eq("follower_id", user.id);
+    setFollowing(new Set((data || []).map(f => f.following_id)));
+  };
+
+  const fetchNotifications = async () => {
+    if (!user) return;
+    const { data } = await supabase
+      .from("community_notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    const notifs = (data as CommunityNotification[]) || [];
+    setNotifications(notifs);
+    setUnreadCount(notifs.filter(n => !n.read).length);
   };
 
   const fetchComments = async (postId: string) => {
@@ -204,6 +278,41 @@ export function CommunityPage() {
     setPosts(prev => prev.filter(p => p.id !== postId));
   };
 
+  const toggleLike = async (postId: string) => {
+    if (!user) return;
+    const isLiked = likedPosts.has(postId);
+    if (isLiked) {
+      setLikedPosts(prev => { const s = new Set(prev); s.delete(postId); return s; });
+      setLikeCounts(prev => ({ ...prev, [postId]: Math.max(0, (prev[postId] || 1) - 1) }));
+      await supabase.from("community_likes").delete().eq("post_id", postId).eq("user_id", user.id);
+    } else {
+      setLikedPosts(prev => new Set(prev).add(postId));
+      setLikeCounts(prev => ({ ...prev, [postId]: (prev[postId] || 0) + 1 }));
+      await supabase.from("community_likes").insert({ post_id: postId, user_id: user.id });
+    }
+  };
+
+  const toggleFollow = async (targetUserId: string) => {
+    if (!user || targetUserId === user.id) return;
+    const isFollowing = following.has(targetUserId);
+    if (isFollowing) {
+      setFollowing(prev => { const s = new Set(prev); s.delete(targetUserId); return s; });
+      await supabase.from("community_follows").delete().eq("follower_id", user.id).eq("following_id", targetUserId);
+    } else {
+      setFollowing(prev => new Set(prev).add(targetUserId));
+      await supabase.from("community_follows").insert({ follower_id: user.id, following_id: targetUserId });
+    }
+  };
+
+  const markNotificationsRead = async () => {
+    if (!user || unreadCount === 0) return;
+    const unreadIds = notifications.filter(n => !n.read).map(n => n.id);
+    if (unreadIds.length === 0) return;
+    await supabase.from("community_notifications").update({ read: true }).in("id", unreadIds);
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    setUnreadCount(0);
+  };
+
   const toggleComments = (postId: string) => {
     if (expandedPost === postId) { setExpandedPost(null); } else { setExpandedPost(postId); fetchComments(postId); }
   };
@@ -218,10 +327,14 @@ export function CommunityPage() {
     );
   };
 
-  // Filter posts by tab
   const filteredPosts = activeTab === "feed" ? posts
     : activeTab === "my-posts" ? posts.filter(p => p.user_id === user?.id)
-    : posts.filter(p => Object.keys(comments).some(postId => comments[postId]?.some(c => c.user_id === user?.id) && p.id === postId));
+    : [];
+
+  const handleTabChange = (tab: Tab) => {
+    setActiveTab(tab);
+    if (tab === "notifications") markNotificationsRead();
+  };
 
   return (
     <div className="patient-container patient-safe-bottom">
@@ -247,23 +360,28 @@ export function CommunityPage() {
           )}
         </div>
 
-        {/* Tab Bar - Flo style */}
+        {/* Tab Bar */}
         <div className="flex patient-container-inner gap-1">
           {([
             { id: "feed" as Tab, label: "Feed" },
             { id: "my-posts" as Tab, label: "My Posts" },
-            { id: "my-comments" as Tab, label: "Comments" },
+            { id: "notifications" as Tab, label: "Notifications", badge: unreadCount },
           ]).map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 py-2.5 text-xs font-semibold text-center transition-colors border-b-2 ${
+              onClick={() => handleTabChange(tab.id)}
+              className={`flex-1 py-2.5 text-xs font-semibold text-center transition-colors border-b-2 relative ${
                 activeTab === tab.id
                   ? "text-primary border-primary"
                   : "text-muted-foreground border-transparent hover:text-foreground"
               }`}
             >
               {tab.label}
+              {tab.badge && tab.badge > 0 && (
+                <span className="absolute -top-0.5 right-1/4 bg-destructive text-destructive-foreground text-[8px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {tab.badge > 9 ? "9+" : tab.badge}
+                </span>
+              )}
             </button>
           ))}
         </div>
@@ -277,6 +395,40 @@ export function CommunityPage() {
             All users are anonymous. Personal info is blocked automatically.
           </p>
         </div>
+
+        {/* Notifications Tab */}
+        {activeTab === "notifications" && (
+          <div className="space-y-2">
+            {notifications.length === 0 && (
+              <div className="text-center py-16">
+                <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-3">
+                  <Bell className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-semibold text-foreground mb-1">No notifications yet</p>
+                <p className="text-xs text-muted-foreground">Interact with the community to see updates here.</p>
+              </div>
+            )}
+            {notifications.map(n => (
+              <div key={n.id} className={`bg-card rounded-xl border border-border p-3 flex items-center gap-3 ${!n.read ? "ring-1 ring-primary/20" : ""}`}>
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                  {n.type === "like" && <Heart className="h-3.5 w-3.5 text-pink-500" />}
+                  {n.type === "comment" && <MessageCircle className="h-3.5 w-3.5 text-primary" />}
+                  {n.type === "follow" && <UserPlus className="h-3.5 w-3.5 text-emerald-500" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs text-foreground">
+                    {n.type === "like" && "Someone liked your post"}
+                    {n.type === "comment" && "Someone commented on your post"}
+                    {n.type === "follow" && "Someone followed you"}
+                  </p>
+                  <p className="text-[9px] text-muted-foreground">
+                    {new Date(n.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(n.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Compose Button */}
         {activeTab === "feed" && (
@@ -325,118 +477,142 @@ export function CommunityPage() {
         </AnimatePresence>
 
         {/* Posts Feed */}
-        <div className="patient-community-grid">
-          {filteredPosts.length === 0 && (
-            <div className="text-center py-16">
-              <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-3">
-                <MessageCircle className="h-5 w-5 text-muted-foreground" />
+        {activeTab !== "notifications" && (
+          <div className="patient-community-grid">
+            {filteredPosts.length === 0 && (
+              <div className="text-center py-16">
+                <div className="w-12 h-12 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-3">
+                  <MessageCircle className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <p className="text-sm font-semibold text-foreground mb-1">
+                  {activeTab === "feed" ? "No posts yet" : "You haven't posted yet"}
+                </p>
+                <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
+                  {activeTab === "feed" ? "Be the first to share something with the community." : "Start engaging with the community!"}
+                </p>
               </div>
-              <p className="text-sm font-semibold text-foreground mb-1">
-                {activeTab === "feed" ? "No posts yet" : activeTab === "my-posts" ? "You haven't posted yet" : "No comments yet"}
-              </p>
-              <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
-                {activeTab === "feed" ? "Be the first to share something with the community." : "Start engaging with the community!"}
-              </p>
-            </div>
-          )}
+            )}
 
-          <AnimatePresence>
-            {filteredPosts.map(post => {
-              const isOwn = post.user_id === user?.id;
-              const postComments = comments[post.id] || [];
-              const isExpanded = expandedPost === post.id;
+            <AnimatePresence>
+              {filteredPosts.map(post => {
+                const isOwn = post.user_id === user?.id;
+                const postComments = comments[post.id] || [];
+                const isExpanded = expandedPost === post.id;
+                const isLiked = likedPosts.has(post.id);
+                const likeCount = likeCounts[post.id] || 0;
+                const isFollowingAuthor = following.has(post.user_id);
 
-              return (
-                <motion.div
-                  key={post.id}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-card rounded-2xl border border-border overflow-hidden"
-                >
-                  <div className="p-3.5">
-                    <div className="flex items-center gap-2.5 mb-2">
-                      {renderAvatar(post.avatar_icon)}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
-                        <p className="text-[9px] text-muted-foreground">
-                          {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </p>
+                return (
+                  <motion.div
+                    key={post.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    className="bg-card rounded-2xl border border-border overflow-hidden"
+                  >
+                    <div className="p-3.5">
+                      <div className="flex items-center gap-2.5 mb-2">
+                        {renderAvatar(post.avatar_icon)}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
+                          <p className="text-[9px] text-muted-foreground">
+                            {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          </p>
+                        </div>
+                        {!isOwn && (
+                          <button
+                            onClick={() => toggleFollow(post.user_id)}
+                            className={`p-1.5 rounded-full transition-colors ${isFollowingAuthor ? "bg-primary/10 text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                            title={isFollowingAuthor ? "Unfollow" : "Follow"}
+                          >
+                            {isFollowingAuthor ? <UserCheck className="h-3.5 w-3.5" /> : <UserPlus className="h-3.5 w-3.5" />}
+                          </button>
+                        )}
+                        {isOwn && (
+                          <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
-                      {isOwn && (
-                        <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
-                          <Trash2 className="h-3.5 w-3.5" />
+
+                      <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
+
+                      <div className="flex items-center gap-4">
+                        <button
+                          onClick={() => toggleLike(post.id)}
+                          className={`flex items-center gap-1 text-[11px] transition-colors ${isLiked ? "text-pink-500" : "text-muted-foreground hover:text-pink-500"}`}
+                        >
+                          <Heart className={`h-3.5 w-3.5 ${isLiked ? "fill-current" : ""}`} />
+                          {likeCount > 0 && likeCount}
                         </button>
-                      )}
+
+                        <button
+                          onClick={() => toggleComments(post.id)}
+                          className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          {postComments.length > 0 ? `${postComments.length}` : "Comment"}
+                          {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                        </button>
+                      </div>
                     </div>
 
-                    <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
-
-                    <button
-                      onClick={() => toggleComments(post.id)}
-                      className="flex items-center gap-1.5 text-[11px] text-muted-foreground hover:text-primary transition-colors"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                      {postComments.length > 0 ? `${postComments.length} comment(s)` : "Comment"}
-                      {isExpanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
-                    </button>
-                  </div>
-
-                  <AnimatePresence>
-                    {isExpanded && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: "auto", opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        className="overflow-hidden"
-                      >
-                        <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
-                          {postComments.length === 0 && (
-                            <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
-                          )}
-                          {postComments.map(c => (
-                            <div key={c.id} className="flex gap-2 py-1.5">
-                              {renderAvatar(c.avatar_icon, "w-6 h-6")}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-baseline gap-1.5">
-                                  <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
-                                  <span className="text-[9px] text-muted-foreground">
-                                    {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                                  </span>
+                    <AnimatePresence>
+                      {isExpanded && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: "auto", opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
+                            {postComments.length === 0 && (
+                              <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
+                            )}
+                            {postComments.map(c => (
+                              <div key={c.id} className="flex gap-2 py-1.5">
+                                {renderAvatar(c.avatar_icon, "w-6 h-6")}
+                                <div className="flex-1 min-w-0">
+                                  <div className="flex items-baseline gap-1.5">
+                                    <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
+                                    <span className="text-[9px] text-muted-foreground">
+                                      {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                    </span>
+                                  </div>
+                                  <p className="text-xs text-foreground">{c.content}</p>
                                 </div>
-                                <p className="text-xs text-foreground">{c.content}</p>
                               </div>
-                            </div>
-                          ))}
+                            ))}
 
-                          {displayName && (
-                            <div className="flex gap-2 mt-2">
-                              <Input
-                                value={commentInputs[post.id] || ""}
-                                onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
-                                onKeyDown={e => e.key === "Enter" && addComment(post.id)}
-                                placeholder="Write a comment..."
-                                className="text-xs h-8 rounded-full bg-card"
-                              />
-                              <Button
-                                onClick={() => addComment(post.id)}
-                                disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
-                                size="icon"
-                                className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
-                              >
-                                <Send className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          )}
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
+                            {displayName && (
+                              <div className="flex gap-2 mt-2">
+                                <Input
+                                  value={commentInputs[post.id] || ""}
+                                  onChange={e => setCommentInputs(prev => ({ ...prev, [post.id]: e.target.value }))}
+                                  onKeyDown={e => e.key === "Enter" && addComment(post.id)}
+                                  placeholder="Write a comment..."
+                                  className="text-xs h-8 rounded-full bg-card"
+                                />
+                                <Button
+                                  onClick={() => addComment(post.id)}
+                                  disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
+                                  size="icon"
+                                  className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
+                                >
+                                  <Send className="h-3 w-3" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </div>
+        )}
       </div>
 
       {/* Setup Dialog */}
