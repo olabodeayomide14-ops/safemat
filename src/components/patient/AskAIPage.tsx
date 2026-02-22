@@ -3,7 +3,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Send, Sparkles, Loader2 } from "lucide-react";
+import { Send, Sparkles, Loader2, Bot } from "lucide-react";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -11,6 +11,13 @@ const ALARM_KEYWORDS = [
   "bleeding", "blood", "pain", "cramp", "contraction", "water broke", "headache severe",
   "blurred vision", "swelling", "dizzy", "fainted", "not moving", "no movement",
   "fever", "chest pain", "breathless", "unconscious", "seizure", "preeclampsia",
+];
+
+const QUICK_PROMPTS = [
+  "Is this symptom normal?",
+  "Safe foods to eat",
+  "Exercise tips",
+  "Sleep positions",
 ];
 
 export function AskAIPage() {
@@ -98,7 +105,7 @@ export function AskAIPage() {
       });
 
       if (resp.status === 429) {
-        setMessages(prev => [...prev, { role: "assistant", content: "You've reached your daily limit of 10 questions. Come back tomorrow! 💕" }]);
+        setMessages(prev => [...prev, { role: "assistant", content: "You've reached your daily limit of 10 questions. Come back tomorrow." }]);
         setIsLoading(false);
         return;
       }
@@ -147,9 +154,8 @@ export function AskAIPage() {
         }
       }
 
-      // Save the answer to the database for history
+      // Save answer to DB
       if (assistantSoFar && user) {
-        // The question was already saved by the edge function, update with answer
         const today = new Date().toISOString().split("T")[0];
         const { data: latestQ } = await supabase
           .from("ai_question_usage")
@@ -169,49 +175,62 @@ export function AskAIPage() {
       if (newAlarmCount >= 2) {
         setMessages(prev => [...prev, {
           role: "assistant",
-          content: "⚠️ It sounds like you may have some concerns that need professional attention. Please reach out to your doctor/midwife directly — go to the 'Doctor' tab to message or call them right away. 💕",
+          content: "It sounds like you may have concerns that need professional attention. Please reach out to your doctor/midwife directly — go to the Dr/Midwife tab to message or call them.",
         }]);
         setAlarmCount(0);
       }
 
       setQuestionsUsed(prev => prev + 1);
-    } catch (e: any) {
+    } catch {
       setMessages(prev => [...prev, { role: "assistant", content: "Sorry, something went wrong. Please try again." }]);
     } finally {
       setIsLoading(false);
     }
   };
 
+  const remaining = MAX_QUESTIONS - questionsUsed;
+
   return (
-    <div className="max-w-md mx-auto px-4 pt-6 flex flex-col h-[calc(100vh-5rem)]">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 rounded-full bg-maternal-purple-light flex items-center justify-center">
+    <div className="max-w-md mx-auto px-4 pt-5 flex flex-col h-[calc(100vh-5rem)]">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-xl bg-maternal-purple-light flex items-center justify-center">
             <Sparkles className="h-4 w-4 text-maternal-purple" />
           </div>
-          <h2 className="text-lg font-display font-bold text-foreground">Ask AI</h2>
+          <div>
+            <h2 className="text-base font-display font-bold text-foreground">Ask AI</h2>
+            <p className="text-[10px] text-muted-foreground">Your pregnancy assistant</p>
+          </div>
         </div>
-        <span className={`text-[10px] px-2.5 py-1 rounded-full font-medium ${
-          questionsUsed >= MAX_QUESTIONS ? "bg-destructive/10 text-destructive" : "bg-maternal-coral-light text-primary"
+        <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold border ${
+          remaining <= 0
+            ? "bg-destructive/8 text-destructive border-destructive/20"
+            : remaining <= 3
+            ? "bg-maternal-amber-light text-maternal-amber border-maternal-amber/20"
+            : "bg-maternal-green-light text-accent border-accent/20"
         }`}>
-          {MAX_QUESTIONS - questionsUsed} left today
+          {remaining} left today
         </span>
       </div>
 
-      <div className="flex-1 overflow-y-auto space-y-3 mb-4">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto space-y-3 mb-3">
         {messages.length === 0 && (
           <div className="text-center py-12">
-            <Sparkles className="h-10 w-10 text-maternal-purple mx-auto mb-3 opacity-40" />
-            <p className="text-sm font-medium text-foreground mb-1">Hi Mama! 👋</p>
-            <p className="text-xs text-muted-foreground max-w-[220px] mx-auto mb-4">
-              Ask me anything about your pregnancy in simple, everyday language.
+            <div className="w-14 h-14 rounded-2xl bg-maternal-purple-light flex items-center justify-center mx-auto mb-4">
+              <Bot className="h-6 w-6 text-maternal-purple" />
+            </div>
+            <p className="text-sm font-semibold text-foreground mb-1">Hi Mama!</p>
+            <p className="text-xs text-muted-foreground max-w-[240px] mx-auto mb-5">
+              Ask me anything about your pregnancy. I use simple, everyday language.
             </p>
             <div className="flex flex-wrap gap-2 justify-center">
-              {["Is this normal?", "Food tips", "Exercise ideas"].map(q => (
+              {QUICK_PROMPTS.map(q => (
                 <button
                   key={q}
                   onClick={() => setInput(q)}
-                  className="px-3 py-1.5 rounded-full text-xs bg-card text-foreground border border-border hover:bg-secondary transition-colors"
+                  className="px-3 py-1.5 rounded-full text-xs bg-card text-foreground border border-border hover:border-primary/30 transition-colors"
                 >
                   {q}
                 </button>
@@ -220,8 +239,13 @@ export function AskAIPage() {
           </div>
         )}
         {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
+          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"} gap-2`}>
+            {msg.role === "assistant" && (
+              <div className="w-7 h-7 rounded-lg bg-maternal-purple-light flex items-center justify-center shrink-0 mt-0.5">
+                <Bot className="h-3.5 w-3.5 text-maternal-purple" />
+              </div>
+            )}
+            <div className={`max-w-[75%] px-3.5 py-2.5 rounded-2xl text-sm ${
               msg.role === "user"
                 ? "gradient-maternal text-primary-foreground rounded-br-md"
                 : "bg-card text-card-foreground border border-border rounded-bl-md"
@@ -231,7 +255,10 @@ export function AskAIPage() {
           </div>
         ))}
         {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
-          <div className="flex justify-start">
+          <div className="flex gap-2">
+            <div className="w-7 h-7 rounded-lg bg-maternal-purple-light flex items-center justify-center shrink-0">
+              <Bot className="h-3.5 w-3.5 text-maternal-purple" />
+            </div>
             <div className="bg-card border border-border rounded-2xl px-4 py-3 rounded-bl-md">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             </div>
@@ -240,20 +267,21 @@ export function AskAIPage() {
         <div ref={bottomRef} />
       </div>
 
+      {/* Input */}
       <div className="flex gap-2 pb-2">
         <Input
           value={input}
           onChange={e => setInput(e.target.value)}
           onKeyDown={e => e.key === "Enter" && sendMessage()}
-          placeholder={questionsUsed >= MAX_QUESTIONS ? "Daily limit reached" : "Ask about your pregnancy..."}
-          disabled={questionsUsed >= MAX_QUESTIONS}
-          className="rounded-full bg-card"
+          placeholder={remaining <= 0 ? "Daily limit reached" : "Ask about your pregnancy..."}
+          disabled={remaining <= 0}
+          className="rounded-full bg-card border-border text-sm"
         />
         <Button
           onClick={sendMessage}
-          disabled={!input.trim() || isLoading || questionsUsed >= MAX_QUESTIONS}
+          disabled={!input.trim() || isLoading || remaining <= 0}
           size="icon"
-          className="rounded-full gradient-maternal text-primary-foreground shrink-0"
+          className="rounded-full gradient-maternal text-primary-foreground shrink-0 h-10 w-10"
         >
           <Send className="h-4 w-4" />
         </Button>

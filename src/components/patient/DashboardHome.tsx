@@ -2,7 +2,10 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { PatientData } from "@/pages/PatientDashboard";
-import { Heart, Sun, Moon, Sunset, Baby, Activity, Pill, Phone, Sparkles } from "lucide-react";
+import { 
+  Heart, Activity, Phone, Sparkles, ChevronRight, 
+  AlertTriangle, Clock, Baby
+} from "lucide-react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { CallDoctorModal } from "./CallDoctorModal";
@@ -10,33 +13,51 @@ import { CallDoctorModal } from "./CallDoctorModal";
 interface DashboardHomeProps {
   patient: PatientData | null;
   weeksPregnant: number | null;
+  onNavigate: (tab: string) => void;
 }
 
-export function DashboardHome({ patient, weeksPregnant }: DashboardHomeProps) {
+const DANGER_SIGNS = [
+  "Severe headache that won't go away",
+  "Blurred or changed vision",
+  "Sudden swelling of face/hands",
+  "Heavy vaginal bleeding",
+  "Baby stops moving or moves less",
+  "Severe abdominal pain",
+  "High fever (>38°C / 100.4°F)",
+  "Seizures or convulsions",
+];
+
+export function DashboardHome({ patient, weeksPregnant, onNavigate }: DashboardHomeProps) {
   const { user } = useAuth();
   const [dailyInsight, setDailyInsight] = useState<string | null>(null);
   const [loadingInsight, setLoadingInsight] = useState(false);
-  const [medications, setMedications] = useState<any[]>([]);
   const [latestCheckin, setLatestCheckin] = useState<any>(null);
   const [showCallModal, setShowCallModal] = useState(false);
   const [callsUsed, setCallsUsed] = useState(0);
   const [doctorName, setDoctorName] = useState("Your Doctor/Midwife");
+  const [showDangerSigns, setShowDangerSigns] = useState(false);
 
-  const getGreeting = () => {
-    const h = new Date().getHours();
-    if (h < 12) return { text: "Good Morning", icon: Sun, emoji: "☀️" };
-    if (h < 18) return { text: "Good Afternoon", icon: Sunset, emoji: "🌤️" };
-    return { text: "Good Evening", icon: Moon, emoji: "🌙" };
-  };
-
-  const greeting = getGreeting();
   const userName = user?.user_metadata?.full_name?.split(" ")[0] || "Mama";
   const monthYear = new Date().toISOString().slice(0, 7);
+  const trimester = !weeksPregnant ? null : weeksPregnant <= 13 ? 1 : weeksPregnant <= 27 ? 2 : 3;
+  const daysRemaining = weeksPregnant ? (40 - weeksPregnant) * 7 : null;
+  const progressPct = weeksPregnant ? Math.min((weeksPregnant / 40) * 100, 100) : 0;
+
+  // Baby size comparisons by week
+  const babySizes: Record<number, string> = {
+    4: "poppy seed", 5: "sesame seed", 6: "lentil", 7: "blueberry", 8: "raspberry",
+    9: "cherry", 10: "strawberry", 11: "fig", 12: "lime", 13: "peach",
+    14: "lemon", 15: "apple", 16: "avocado", 17: "pear", 18: "bell pepper",
+    19: "mango", 20: "banana", 21: "carrot", 22: "papaya", 23: "grapefruit",
+    24: "corn", 25: "cauliflower", 26: "lettuce", 27: "eggplant", 28: "coconut",
+    29: "butternut squash", 30: "cabbage", 31: "coconut", 32: "jicama",
+    33: "pineapple", 34: "cantaloupe", 35: "honeydew", 36: "romaine lettuce",
+    37: "winter melon", 38: "pumpkin", 39: "watermelon", 40: "watermelon",
+  };
 
   useEffect(() => {
     if (patient) {
       fetchDailyInsight();
-      fetchMedications();
       fetchLatestCheckin();
       fetchDoctor();
       fetchCallUsage();
@@ -52,21 +73,10 @@ export function DashboardHome({ patient, weeksPregnant }: DashboardHomeProps) {
       if (error) throw error;
       setDailyInsight(data.content);
     } catch {
-      setDailyInsight("Stay hydrated and take your prenatal vitamins today! 🌸");
+      setDailyInsight("Stay hydrated and take your prenatal vitamins today.");
     } finally {
       setLoadingInsight(false);
     }
-  };
-
-  const fetchMedications = async () => {
-    if (!patient) return;
-    const today = new Date().toISOString().split("T")[0];
-    const { data } = await supabase
-      .from("medications")
-      .select("*")
-      .eq("patient_id", patient.id)
-      .eq("date", today);
-    setMedications(data || []);
   };
 
   const fetchLatestCheckin = async () => {
@@ -109,142 +119,209 @@ export function DashboardHome({ patient, weeksPregnant }: DashboardHomeProps) {
     setCallsUsed(count || 0);
   };
 
-  const toggleMed = async (medId: string, taken: boolean) => {
-    await supabase.from("medications").update({ taken: !taken }).eq("id", medId);
-    fetchMedications();
-  };
-
-  const riskBadge = patient?.risk_level === "high"
-    ? { label: "High Risk", bg: "bg-destructive/15 text-destructive" }
+  const riskColor = patient?.risk_level === "high"
+    ? "bg-destructive/12 text-destructive border-destructive/20"
     : patient?.risk_level === "medium"
-    ? { label: "Medium Risk", bg: "bg-maternal-amber/15 text-maternal-amber" }
-    : { label: "Low Risk", bg: "bg-accent/15 text-accent" };
+    ? "bg-maternal-amber-light text-maternal-amber border-maternal-amber/20"
+    : "bg-maternal-green-light text-accent border-accent/20";
 
-  // Trim daily insight to max ~2 sentences
   const trimmedInsight = dailyInsight
     ? dailyInsight.split(/[.!]/).filter(Boolean).slice(0, 2).join(". ").trim() + "."
     : null;
 
-  return (
-    <div className="max-w-md mx-auto px-4 pt-6 pb-24">
-      {/* Header */}
-      <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between mb-5">
-        <div>
-          <p className="text-xs text-muted-foreground">{greeting.emoji} {greeting.text}</p>
-          <h1 className="text-xl font-display font-bold text-foreground">Hi, {userName}</h1>
-        </div>
-        <div className="w-10 h-10 rounded-full gradient-maternal flex items-center justify-center shadow-maternal">
-          <Heart className="w-5 h-5 text-primary-foreground" />
-        </div>
-      </motion.div>
+  const lastCheckinTime = latestCheckin
+    ? new Date(latestCheckin.created_at).toLocaleDateString([], { month: "short", day: "numeric" })
+    : null;
 
-      {/* Pregnancy Progress */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="gradient-maternal rounded-2xl p-5 text-primary-foreground mb-4 shadow-maternal-lg relative overflow-hidden"
-      >
-        <div className="absolute top-3 right-3">
-          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${riskBadge.bg}`}>
-            {riskBadge.label}
-          </span>
+  return (
+    <div className="max-w-md mx-auto px-4 pt-5 pb-24 space-y-4">
+      {/* Greeting - Compact */}
+      <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-display font-bold text-foreground">Hi, {userName}</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            {trimester ? `Trimester ${trimester}` : "Welcome"} · {new Date().toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })}
+          </p>
         </div>
-        <p className="text-xs opacity-80 mb-1">Week</p>
-        <h2 className="text-5xl font-display font-bold leading-none">
-          {weeksPregnant ?? "--"}
-        </h2>
-        <p className="text-sm opacity-80 mt-2">
-          {weeksPregnant ? `${40 - weeksPregnant} weeks to go • ${weeksPregnant <= 13 ? "1st" : weeksPregnant <= 27 ? "2nd" : "3rd"} trimester` : "Set your due date"}
-        </p>
-        {/* Progress bar */}
-        {weeksPregnant && (
-          <div className="mt-3 bg-primary-foreground/20 rounded-full h-1.5">
-            <div
-              className="bg-primary-foreground rounded-full h-1.5 transition-all"
-              style={{ width: `${Math.min((weeksPregnant / 40) * 100, 100)}%` }}
-            />
-          </div>
+        {patient?.risk_level && (
+          <span className={`text-[10px] px-2.5 py-1 rounded-full font-semibold border ${riskColor}`}>
+            {patient.risk_level === "high" ? "High Risk" : patient.risk_level === "medium" ? "Medium Risk" : "Low Risk"}
+          </span>
         )}
       </motion.div>
 
-      {/* AI Tip - brief */}
+      {/* Pregnancy Progress - Compact horizontal card */}
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.15 }}
-        className="bg-maternal-green-light rounded-2xl px-4 py-3 mb-4 border border-accent/20"
+        transition={{ delay: 0.05 }}
+        className="bg-card rounded-2xl border border-border p-4 shadow-sm"
       >
-        <div className="flex items-start gap-2">
-          <Sparkles className="h-4 w-4 text-accent mt-0.5 shrink-0" />
-          <div>
-            <span className="text-[10px] font-semibold text-accent">Today's Tip</span>
+        <div className="flex items-center gap-4">
+          <div className="w-14 h-14 rounded-2xl gradient-maternal flex items-center justify-center shadow-maternal shrink-0">
+            <span className="text-2xl font-display font-bold text-primary-foreground">
+              {weeksPregnant ?? "—"}
+            </span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-baseline gap-1.5">
+              <span className="text-sm font-semibold text-foreground">
+                Week {weeksPregnant ?? "—"}
+              </span>
+              {weeksPregnant && babySizes[weeksPregnant] && (
+                <span className="text-xs text-muted-foreground truncate">
+                  · Baby is a {babySizes[weeksPregnant]}
+                </span>
+              )}
+            </div>
+            {/* Progress bar */}
+            <div className="mt-2 bg-muted rounded-full h-1.5 overflow-hidden">
+              <motion.div
+                className="h-full rounded-full gradient-maternal"
+                initial={{ width: 0 }}
+                animate={{ width: `${progressPct}%` }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+              />
+            </div>
+            <div className="flex justify-between mt-1">
+              <span className="text-[10px] text-muted-foreground">
+                {daysRemaining != null ? `${daysRemaining} days to go` : "Set your due date"}
+              </span>
+              <span className="text-[10px] text-muted-foreground">{Math.round(progressPct)}%</span>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Daily Tip */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="bg-maternal-green-light rounded-2xl px-4 py-3 border border-accent/15"
+      >
+        <div className="flex items-start gap-3">
+          <div className="w-8 h-8 rounded-xl bg-accent/15 flex items-center justify-center shrink-0 mt-0.5">
+            <Sparkles className="h-4 w-4 text-accent" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <span className="text-[10px] font-semibold text-accent uppercase tracking-wide">Today's Tip</span>
             {loadingInsight ? (
-              <div className="h-4 bg-accent/10 rounded mt-1 animate-pulse-gentle w-48" />
+              <div className="h-4 bg-accent/10 rounded mt-1.5 animate-pulse-gentle w-3/4" />
             ) : (
-              <p className="text-xs text-foreground mt-0.5 leading-relaxed">{trimmedInsight}</p>
+              <p className="text-xs text-foreground mt-1 leading-relaxed">{trimmedInsight}</p>
             )}
           </div>
         </div>
       </motion.div>
 
-      {/* Quick Stats */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }}>
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="bg-card rounded-2xl p-4 border border-border text-center">
-            <Activity className="h-4 w-4 text-primary mx-auto mb-1.5" />
-            <p className="text-[10px] text-muted-foreground">Wellbeing</p>
-            <p className="text-2xl font-bold text-foreground">
-              {latestCheckin?.wellbeing_score ?? "--"}<span className="text-xs font-normal text-muted-foreground">/5</span>
+      {/* Check-in CTA */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+      >
+        <button
+          onClick={() => onNavigate("checkin")}
+          className="w-full bg-card rounded-2xl border border-border p-4 flex items-center gap-3 hover:shadow-sm transition-shadow active:scale-[0.99]"
+        >
+          <div className="w-10 h-10 rounded-xl bg-maternal-coral-light flex items-center justify-center shrink-0">
+            <Activity className="h-5 w-5 text-primary" />
+          </div>
+          <div className="flex-1 text-left">
+            <p className="text-sm font-semibold text-foreground">Daily Check-in</p>
+            <p className="text-[10px] text-muted-foreground">
+              {lastCheckinTime ? `Last: ${lastCheckinTime} · Score: ${latestCheckin?.wellbeing_score}/5` : "How are you feeling today?"}
             </p>
           </div>
-          <div className="bg-card rounded-2xl p-4 border border-border text-center">
-            <Baby className="h-4 w-4 text-accent mx-auto mb-1.5" />
-            <p className="text-[10px] text-muted-foreground">Baby Movement</p>
-            <p className="text-sm font-bold text-foreground capitalize mt-1">
-              {latestCheckin?.fetal_movement ?? "N/A"}
-            </p>
-          </div>
-        </div>
+          <ChevronRight className="h-4 w-4 text-muted-foreground shrink-0" />
+        </button>
       </motion.div>
 
-      {/* Medications */}
-      {medications.length > 0 && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}>
-          <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Today's Meds</h3>
-          <div className="space-y-1.5 mb-4">
-            {medications.map(med => (
-              <button
-                key={med.id}
-                onClick={() => toggleMed(med.id, med.taken)}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl border transition-all ${
-                  med.taken ? "bg-maternal-green-light border-accent/20" : "bg-card border-border"
-                }`}
-              >
-                <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
-                  med.taken ? "border-accent bg-accent" : "border-muted-foreground"
-                }`}>
-                  {med.taken && <span className="text-accent-foreground text-[10px]">✓</span>}
-                </div>
-                <div className="text-left flex-1">
-                  <p className="text-sm font-medium text-foreground">{med.name}</p>
-                  <p className="text-[10px] text-muted-foreground capitalize">{med.time_of_day}</p>
-                </div>
-                <Pill className="h-3.5 w-3.5 text-muted-foreground" />
-              </button>
-            ))}
+      {/* Quick Stats Row */}
+      {latestCheckin && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.2 }}
+          className="grid grid-cols-2 gap-3"
+        >
+          <div className="bg-card rounded-2xl p-3.5 border border-border">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Heart className="h-3.5 w-3.5 text-primary" />
+              <span className="text-[10px] text-muted-foreground font-medium">Wellbeing</span>
+            </div>
+            <p className="text-xl font-display font-bold text-foreground">
+              {latestCheckin.wellbeing_score}<span className="text-xs font-normal text-muted-foreground">/5</span>
+            </p>
+          </div>
+          <div className="bg-card rounded-2xl p-3.5 border border-border">
+            <div className="flex items-center gap-2 mb-1.5">
+              <Baby className="h-3.5 w-3.5 text-accent" />
+              <span className="text-[10px] text-muted-foreground font-medium">Movement</span>
+            </div>
+            <p className="text-sm font-semibold text-foreground capitalize mt-0.5">
+              {latestCheckin.fetal_movement || "N/A"}
+            </p>
           </div>
         </motion.div>
       )}
 
+      {/* Danger Signs Accordion */}
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.25 }}
+      >
+        <button
+          onClick={() => setShowDangerSigns(!showDangerSigns)}
+          className="w-full bg-destructive/8 rounded-2xl border border-destructive/15 p-3.5 flex items-center gap-3 text-left"
+        >
+          <div className="w-8 h-8 rounded-xl bg-destructive/12 flex items-center justify-center shrink-0">
+            <AlertTriangle className="h-4 w-4 text-destructive" />
+          </div>
+          <div className="flex-1">
+            <p className="text-xs font-semibold text-foreground">Pregnancy Danger Signs</p>
+            <p className="text-[10px] text-muted-foreground">Know when to seek help immediately</p>
+          </div>
+          <ChevronRight className={`h-4 w-4 text-muted-foreground shrink-0 transition-transform ${showDangerSigns ? "rotate-90" : ""}`} />
+        </button>
+        {showDangerSigns && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            className="mt-2 bg-card rounded-2xl border border-border p-4 space-y-2"
+          >
+            <p className="text-[10px] text-destructive font-semibold uppercase tracking-wide mb-2">
+              Go to the hospital immediately if you experience:
+            </p>
+            {DANGER_SIGNS.map((sign, i) => (
+              <div key={i} className="flex items-start gap-2">
+                <div className="w-1.5 h-1.5 rounded-full bg-destructive mt-1.5 shrink-0" />
+                <span className="text-xs text-foreground">{sign}</span>
+              </div>
+            ))}
+            <div className="pt-2 border-t border-border mt-3">
+              <p className="text-[10px] text-muted-foreground">
+                If in doubt, always contact your healthcare provider. It's better to check than to wait.
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </motion.div>
+
       {/* Call Doctor */}
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
         <Button
-          className="w-full bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-2xl py-5 text-sm font-semibold shadow-lg"
+          className="w-full bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-2xl py-5 text-sm font-semibold shadow-sm"
           onClick={() => setShowCallModal(true)}
         >
-          <Phone className="mr-2 h-4 w-4" /> Call Doctor/Midwife Now
+          <Phone className="mr-2 h-4 w-4" /> Call Doctor/Midwife
         </Button>
+        <p className="text-[10px] text-muted-foreground text-center mt-1.5">
+          <Clock className="inline h-3 w-3 mr-0.5 -mt-0.5" />
+          {callsUsed >= 1 ? "Monthly call used" : "1 free call this month"}
+        </p>
       </motion.div>
 
       <CallDoctorModal

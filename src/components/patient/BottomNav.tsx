@@ -17,22 +17,32 @@ interface BottomNavProps {
 
 export function BottomNav({ activeTab, setActiveTab }: BottomNavProps) {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-md border-t border-border px-1 py-1.5 z-50">
-      <div className="max-w-md mx-auto flex justify-around">
-        {tabs.map(({ id, icon: Icon, label }) => (
-          <button
-            key={id}
-            onClick={() => setActiveTab(id)}
-            className={`flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl transition-all ${
-              activeTab === id
-                ? "text-primary scale-105"
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            <Icon className={`h-4.5 w-4.5 ${activeTab === id ? "h-5 w-5" : "h-4 w-4"}`} />
-            <span className="text-[9px] font-medium">{label}</span>
-          </button>
-        ))}
+    <nav className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-50">
+      <div className="max-w-md mx-auto flex justify-around py-1.5 px-1">
+        {tabs.map(({ id, icon: Icon, label }) => {
+          const isActive = activeTab === id;
+          return (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-xl transition-all min-w-0 ${
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <div className={`relative ${isActive ? "scale-110" : ""} transition-transform`}>
+                <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.5 : 2} />
+                {isActive && (
+                  <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary" />
+                )}
+              </div>
+              <span className={`text-[9px] leading-tight ${isActive ? "font-semibold" : "font-medium"}`}>
+                {label}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </nav>
   );

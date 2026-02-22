@@ -42,7 +42,7 @@ export default function PatientDashboard() {
   return (
     <div className="min-h-screen bg-background pb-20">
       {activeTab === "home" && (
-        <DashboardHome patient={patient} weeksPregnant={weeksPregnant} />
+        <DashboardHome patient={patient} weeksPregnant={weeksPregnant} onNavigate={setActiveTab} />
       )}
       {activeTab === "checkin" && <CheckInPage patient={patient} />}
       {activeTab === "vitals" && <VitalsPage patient={patient} />}
