@@ -38,6 +38,56 @@ export type Database = {
         }
         Relationships: []
       }
+      appointments: {
+        Row: {
+          appointment_date: string
+          auto_scheduled: boolean
+          created_at: string
+          id: string
+          location: string | null
+          notes: string | null
+          patient_id: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          appointment_date: string
+          auto_scheduled?: boolean
+          created_at?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          patient_id: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          appointment_date?: string
+          auto_scheduled?: boolean
+          created_at?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          patient_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "appointments_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       call_recordings: {
         Row: {
           call_type: string
@@ -371,6 +421,56 @@ export type Database = {
           },
         ]
       }
+      community_follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      community_likes: {
+        Row: {
+          created_at: string
+          id: string
+          post_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_likes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       community_messages: {
         Row: {
           content: string
@@ -391,6 +491,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      community_notifications: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          post_id: string | null
+          read: boolean
+          type: string
+          user_id: string
+        }
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          read?: boolean
+          type: string
+          user_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          post_id?: string | null
+          read?: boolean
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "community_notifications_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "community_posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       community_posts: {
         Row: {
@@ -466,6 +604,68 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      escalations: {
+        Row: {
+          clinician_id: string
+          created_at: string
+          enrolling_doctor_id: string | null
+          enrolling_doctor_notified_at: string | null
+          enrolling_doctor_responded_at: string | null
+          hospital_team_notified_at: string | null
+          id: string
+          patient_id: string
+          reason: string
+          resolution_notes: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          risk_tier: number
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          clinician_id: string
+          created_at?: string
+          enrolling_doctor_id?: string | null
+          enrolling_doctor_notified_at?: string | null
+          enrolling_doctor_responded_at?: string | null
+          hospital_team_notified_at?: string | null
+          id?: string
+          patient_id: string
+          reason: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          risk_tier?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          clinician_id?: string
+          created_at?: string
+          enrolling_doctor_id?: string | null
+          enrolling_doctor_notified_at?: string | null
+          enrolling_doctor_responded_at?: string | null
+          hospital_team_notified_at?: string | null
+          id?: string
+          patient_id?: string
+          reason?: string
+          resolution_notes?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          risk_tier?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escalations_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       health_checkins: {
         Row: {
@@ -820,6 +1020,74 @@ export type Database = {
           },
         ]
       }
+      point_gifts: {
+        Row: {
+          created_at: string
+          id: string
+          month_year: string
+          points: number
+          receiver_user_id: string
+          sender_user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month_year: string
+          points: number
+          receiver_user_id: string
+          sender_user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month_year?: string
+          points?: number
+          receiver_user_id?: string
+          sender_user_id?: string
+        }
+        Relationships: []
+      }
+      points_ledger: {
+        Row: {
+          created_at: string
+          id: string
+          patient_id: string
+          points: number
+          reason: string
+          reference_id: string | null
+          reference_type: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          patient_id: string
+          points: number
+          reason: string
+          reference_id?: string | null
+          reference_type?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          patient_id?: string
+          points?: number
+          reason?: string
+          reference_id?: string | null
+          reference_type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "points_ledger_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -879,6 +1147,190 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      reward_redemptions: {
+        Row: {
+          created_at: string
+          digital_code: string | null
+          fulfilled_at: string | null
+          id: string
+          patient_id: string
+          points_spent: number
+          reward_id: string
+          shipping_status: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          digital_code?: string | null
+          fulfilled_at?: string | null
+          id?: string
+          patient_id: string
+          points_spent: number
+          reward_id: string
+          shipping_status?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          digital_code?: string | null
+          fulfilled_at?: string | null
+          id?: string
+          patient_id?: string
+          points_spent?: number
+          reward_id?: string
+          shipping_status?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_redemptions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          created_at: string
+          delivery_timeline: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          points_required: number
+          reward_type: string
+        }
+        Insert: {
+          created_at?: string
+          delivery_timeline?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          points_required: number
+          reward_type?: string
+        }
+        Update: {
+          created_at?: string
+          delivery_timeline?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          points_required?: number
+          reward_type?: string
+        }
+        Relationships: []
+      }
+      streaks: {
+        Row: {
+          created_at: string
+          current_streak: number
+          id: string
+          last_activity_date: string | null
+          longest_streak: number
+          patient_id: string
+          streak_type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_activity_date?: string | null
+          longest_streak?: number
+          patient_id: string
+          streak_type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          current_streak?: number
+          id?: string
+          last_activity_date?: string | null
+          longest_streak?: number
+          patient_id?: string
+          streak_type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "streaks_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          ai_credits_remaining: number
+          call_credits_remaining: number
+          created_at: string
+          expires_at: string | null
+          id: string
+          is_active: boolean
+          patient_id: string
+          plan_type: string
+          started_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_credits_remaining?: number
+          call_credits_remaining?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          patient_id: string
+          plan_type?: string
+          started_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_credits_remaining?: number
+          call_credits_remaining?: number
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          is_active?: boolean
+          patient_id?: string
+          plan_type?: string
+          started_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -963,6 +1415,14 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      validate_enrollment_code: {
+        Args: { _code: string }
+        Returns: {
+          code_id: string
+          hospital_id: string
+          is_valid: boolean
+        }[]
       }
     }
     Enums: {
