@@ -140,14 +140,14 @@ export default function AuthPage() {
         toast({ title: "Patient code required", description: "Enter the code provided by your doctor.", variant: "destructive" });
         return;
       }
-      const { data: codeData } = await supabase
+      const { data: codeData, error: codeError } = await supabase
         .from("patient_codes")
         .select("*")
         .eq("code", patientCode.trim().toUpperCase())
         .is("used_by", null)
-        .single();
+        .maybeSingle();
 
-      if (!codeData) {
+      if (!codeData || codeError) {
         toast({ title: "Invalid or expired code", description: "Please check with your doctor for a valid code.", variant: "destructive" });
         return;
       }
@@ -195,7 +195,7 @@ export default function AuthPage() {
               .select("*")
               .eq("code", patientCode.trim().toUpperCase())
               .is("used_by", null)
-              .single();
+              .maybeSingle();
 
             if (codeData) {
               await supabase.from("patients").insert({
