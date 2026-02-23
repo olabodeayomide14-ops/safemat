@@ -54,8 +54,41 @@ export default function PatientDashboard() {
     ? Math.max(0, 40 - Math.ceil((new Date(patient.due_date).getTime() - Date.now()) / (7 * 24 * 60 * 60 * 1000)))
     : null;
 
-  // Screens that should NOT show the shared top bar (they have their own headers)
+  // Screens that have their own header (don't show shared top bar)
   const screensWithOwnHeader = ["home"];
+
+  // Render the active screen content
+  const renderContent = () => {
+    switch (activeTab) {
+      case "home":
+        return <DashboardHome patient={patient} weeksPregnant={weeksPregnant} onNavigate={setActiveTab} />;
+      case "checkin":
+        return <CheckInPage patient={patient} />;
+      case "vitals":
+        return <VitalsPage patient={patient} />;
+      case "community":
+        return <CommunityPage />;
+      case "learn":
+        return <AskAIPage />;
+      case "ai":
+        return <AskAIPage />;
+      case "meds":
+      case "medication":
+        return <MedicationPage patient={patient} />;
+      case "chat":
+        return <PatientChat patient={patient} />;
+      case "profile":
+        return <ProfilePage patient={patient} />;
+      case "appointments":
+        return <AppointmentsPage patient={patient} />;
+      case "rewards":
+        return <RewardsPage patient={patient} />;
+      case "subscription":
+        return <SubscriptionPage patient={patient} />;
+      default:
+        return <DashboardHome patient={patient} weeksPregnant={weeksPregnant} onNavigate={setActiveTab} />;
+    }
+  };
 
   return (
     <div ref={scrollRef} className="min-h-screen bg-background patient-safe-bottom">
@@ -70,19 +103,7 @@ export default function PatientDashboard() {
           exit={{ opacity: 0, y: -6 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
         >
-          {activeTab === "home" && (
-            <DashboardHome patient={patient} weeksPregnant={weeksPregnant} onNavigate={setActiveTab} />
-          )}
-          {activeTab === "checkin" && <CheckInPage patient={patient} />}
-          {activeTab === "vitals" && <VitalsPage patient={patient} />}
-          {activeTab === "chat" && <PatientChat patient={patient} />}
-          {activeTab === "community" && <CommunityPage />}
-          {activeTab === "ai" && <AskAIPage />}
-          {activeTab === "profile" && <ProfilePage patient={patient} />}
-          {activeTab === "appointments" && <AppointmentsPage patient={patient} />}
-          {activeTab === "rewards" && <RewardsPage patient={patient} />}
-          {activeTab === "subscription" && <SubscriptionPage patient={patient} />}
-          {activeTab === "medication" && <MedicationPage patient={patient} />}
+          {renderContent()}
         </motion.div>
       </AnimatePresence>
       <BottomNav activeTab={activeTab} setActiveTab={setActiveTab} />
