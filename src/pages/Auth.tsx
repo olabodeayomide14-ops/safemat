@@ -101,13 +101,7 @@ export default function AuthPage() {
 
   const handleChoose = (loginMode: boolean) => {
     setIsLogin(loginMode);
-    if (loginMode) {
-      // Login goes to role selection
-      setStep("role");
-    } else {
-      // Signup goes to role selection
-      setStep("role");
-    }
+    setStep("role");
   };
 
   const handleRoleSelect = (role: RoleOption) => {
@@ -134,7 +128,6 @@ export default function AuthPage() {
       return;
     }
 
-    // Validate patient code for signup
     if (!isLogin && selectedRole === "patient") {
       if (!patientCode.trim()) {
         toast({ title: "Patient code required", description: "Enter the code provided by your doctor.", variant: "destructive" });
@@ -157,7 +150,6 @@ export default function AuthPage() {
         const { data: loginData, error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
 
-        // Validate user role matches the selected login role
         if (loginData.user) {
           const { data: roles } = await supabase
             .from("user_roles")
@@ -214,7 +206,6 @@ export default function AuthPage() {
           });
 
           if (selectedRole === "patient") {
-            // Use the validated code info from earlier RPC call
             const validCode = (await supabase.rpc("validate_enrollment_code", { _code: patientCode.trim().toUpperCase() })).data?.[0];
 
             if (validCode?.is_valid) {
@@ -306,47 +297,51 @@ export default function AuthPage() {
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -20 }}
-      className="w-full max-w-md mx-auto"
+      className="w-full max-w-sm mx-auto"
     >
       <div className="text-center mb-10">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-xl gradient-maternal mb-4">
-          <Shield className="w-7 h-7 text-primary-foreground" />
+        <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-primary mb-5 shadow-maternal">
+          <Heart className="w-8 h-8 text-primary-foreground" />
         </div>
         <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">
-          Safe<span className="text-primary">Maternal</span>
+          Maternal
         </h1>
-        <p className="text-sm text-muted-foreground mt-2">Secure Maternal Healthcare Platform</p>
+        <p className="text-sm text-muted-foreground mt-1.5">Your pregnancy companion</p>
       </div>
 
       <div className="space-y-3">
         <button
           onClick={() => handleChoose(true)}
-          className="w-full flex items-center gap-4 p-5 rounded-lg border border-border bg-card hover:border-primary/40 hover:shadow-maternal transition-all group text-left"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-all group text-left active:scale-[0.98]"
         >
-          <div className="w-12 h-12 rounded-lg bg-primary/8 flex items-center justify-center group-hover:bg-primary/12 transition-colors">
+          <div className="w-11 h-11 rounded-xl gradient-warm flex items-center justify-center">
             <LogIn className="w-5 h-5 text-primary" />
           </div>
-          <div>
-            <p className="font-semibold text-foreground">Login</p>
-            <p className="text-xs text-muted-foreground">Sign in to your existing account</p>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-foreground text-[15px]">Login</p>
+            <p className="text-xs text-muted-foreground">Sign in to your account</p>
           </div>
-          <ArrowRight className="w-4 h-4 text-muted-foreground ml-auto group-hover:text-primary transition-colors" />
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
         </button>
 
         <button
           onClick={() => handleChoose(false)}
-          className="w-full flex items-center gap-4 p-5 rounded-lg border border-border bg-card hover:border-primary/40 hover:shadow-maternal transition-all group text-left"
+          className="w-full flex items-center gap-4 p-4 rounded-2xl border border-border bg-card hover:border-accent/30 hover:shadow-sm transition-all group text-left active:scale-[0.98]"
         >
-          <div className="w-12 h-12 rounded-lg bg-accent/8 flex items-center justify-center group-hover:bg-accent/12 transition-colors">
+          <div className="w-11 h-11 rounded-xl bg-accent/10 flex items-center justify-center">
             <UserPlus className="w-5 h-5 text-accent" />
           </div>
-          <div>
-            <p className="font-semibold text-foreground">Create Account</p>
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-foreground text-[15px]">Create Account</p>
             <p className="text-xs text-muted-foreground">Register as patient, hospital, or clinician</p>
           </div>
-          <ArrowRight className="w-4 h-4 text-muted-foreground ml-auto group-hover:text-accent transition-colors" />
+          <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-accent transition-colors" />
         </button>
       </div>
+
+      <p className="text-center text-[11px] text-muted-foreground/60 mt-8">
+        Secure · HIPAA Compliant · Encrypted
+      </p>
     </motion.div>
   );
 
@@ -359,9 +354,9 @@ export default function AuthPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -20 }}
-        className="w-full max-w-md mx-auto"
+        className="w-full max-w-sm mx-auto"
       >
-        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors">
+        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 transition-colors">
           <ArrowLeft className="w-4 h-4" /> Back
         </button>
 
@@ -379,13 +374,13 @@ export default function AuthPage() {
             <button
               key={id}
               onClick={() => handleRoleSelect(id)}
-              className="w-full flex items-center gap-4 p-5 rounded-lg border border-border bg-card hover:border-primary/40 hover:shadow-maternal transition-all group text-left"
+              className="w-full flex items-center gap-4 p-4 rounded-2xl border border-border bg-card hover:border-primary/30 hover:shadow-sm transition-all group text-left active:scale-[0.98]"
             >
-              <div className="w-12 h-12 rounded-lg bg-secondary flex items-center justify-center group-hover:bg-primary/10 transition-colors">
-                <Icon className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
+              <div className="w-11 h-11 rounded-xl gradient-warm flex items-center justify-center group-hover:bg-primary/10 transition-colors">
+                <Icon className="w-5 h-5 text-primary" />
               </div>
               <div className="flex-1">
-                <p className="font-semibold text-foreground">{label}</p>
+                <p className="font-semibold text-foreground text-[15px]">{label}</p>
                 <p className="text-xs text-muted-foreground">{description}</p>
               </div>
               <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
@@ -413,7 +408,7 @@ export default function AuthPage() {
 
       <div className="mb-6">
         <h2 className="text-2xl font-display font-bold text-foreground">
-          {isLogin ? "Sign in" : "Create your account"}
+          {isLogin ? "Welcome back" : "Create your account"}
         </h2>
         <p className="text-sm text-muted-foreground mt-1">
           {isLogin
@@ -425,8 +420,8 @@ export default function AuthPage() {
       <form onSubmit={handleAuth} className="space-y-5">
         {/* Patient Code - Patient Signup Only */}
         {!isLogin && selectedRole === "patient" && (
-          <div className="space-y-2">
-            <Label htmlFor="patientCode" className="flex items-center gap-2">
+          <div className="glass-card rounded-2xl p-4 space-y-2">
+            <Label htmlFor="patientCode" className="flex items-center gap-2 text-[13px]">
               <Key className="h-3.5 w-3.5 text-primary" />
               Doctor's Code <span className="text-destructive">*</span>
             </Label>
@@ -435,7 +430,7 @@ export default function AuthPage() {
               placeholder="e.g. MAT-ABC123"
               value={patientCode}
               onChange={(e) => setPatientCode(e.target.value.toUpperCase())}
-              className="font-mono uppercase tracking-wider"
+              className="font-mono uppercase tracking-wider rounded-xl h-11"
               required
             />
             <p className="text-[11px] text-muted-foreground">Enter the code your doctor gave you to register.</p>
@@ -445,10 +440,10 @@ export default function AuthPage() {
         {/* Full Name - Signup only */}
         {!isLogin && (
           <div className="space-y-2">
-            <Label htmlFor="name">Full Name</Label>
+            <Label htmlFor="name" className="text-[13px]">Full Name</Label>
             <div className="relative">
               <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="name" placeholder="Your full name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10" required />
+              <Input id="name" placeholder="Your full name" value={fullName} onChange={(e) => setFullName(e.target.value)} className="pl-10 rounded-xl h-11" required />
             </div>
           </div>
         )}
@@ -459,13 +454,13 @@ export default function AuthPage() {
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Hospital Details</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Hospital Name *</Label>
-                <Input value={hospitalName} onChange={e => setHospitalName(e.target.value)} placeholder="Hospital name" className="mt-1" required />
+                <Label className="text-[12px]">Hospital Name *</Label>
+                <Input value={hospitalName} onChange={e => setHospitalName(e.target.value)} placeholder="Hospital name" className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>Type</Label>
+                <Label className="text-[12px]">Type</Label>
                 <Select value={hospitalType} onValueChange={setHospitalType}>
-                  <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="mt-1 rounded-xl h-10"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="general">General</SelectItem>
                     <SelectItem value="maternity">Maternity</SelectItem>
@@ -477,48 +472,48 @@ export default function AuthPage() {
               </div>
             </div>
             <div>
-              <Label>Address *</Label>
-              <Input value={hospitalAddress} onChange={e => setHospitalAddress(e.target.value)} placeholder="Full address" className="mt-1" required />
+              <Label className="text-[12px]">Address *</Label>
+              <Input value={hospitalAddress} onChange={e => setHospitalAddress(e.target.value)} placeholder="Full address" className="mt-1 rounded-xl h-10" required />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Registration Number *</Label>
-                <Input value={hospitalRegNumber} onChange={e => setHospitalRegNumber(e.target.value)} placeholder="REG-XXXXX" className="mt-1" required />
+                <Label className="text-[12px]">Registration Number *</Label>
+                <Input value={hospitalRegNumber} onChange={e => setHospitalRegNumber(e.target.value)} placeholder="REG-XXXXX" className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>License Number *</Label>
-                <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License number" className="mt-1" required />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <Label>Phone *</Label>
-                <Input value={hospitalPhone} onChange={e => setHospitalPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
-              </div>
-              <div>
-                <Label>Email *</Label>
-                <Input type="email" value={hospitalEmail} onChange={e => setHospitalEmail(e.target.value)} placeholder="admin@hospital.com" className="mt-1" required />
+                <Label className="text-[12px]">License Number *</Label>
+                <Input value={hospitalLicense} onChange={e => setHospitalLicense(e.target.value)} placeholder="License number" className="mt-1 rounded-xl h-10" required />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Website</Label>
-                <Input value={hospitalWebsite} onChange={e => setHospitalWebsite(e.target.value)} placeholder="https://..." className="mt-1" />
+                <Label className="text-[12px]">Phone *</Label>
+                <Input value={hospitalPhone} onChange={e => setHospitalPhone(e.target.value)} placeholder="+234 ..." className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>Beds</Label>
-                <Input type="number" value={hospitalBeds} onChange={e => setHospitalBeds(e.target.value)} placeholder="200" className="mt-1" />
+                <Label className="text-[12px]">Email *</Label>
+                <Input type="email" value={hospitalEmail} onChange={e => setHospitalEmail(e.target.value)} placeholder="admin@hospital.com" className="mt-1 rounded-xl h-10" required />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <Label className="text-[12px]">Website</Label>
+                <Input value={hospitalWebsite} onChange={e => setHospitalWebsite(e.target.value)} placeholder="https://..." className="mt-1 rounded-xl h-10" />
+              </div>
+              <div>
+                <Label className="text-[12px]">Beds</Label>
+                <Input type="number" value={hospitalBeds} onChange={e => setHospitalBeds(e.target.value)} placeholder="200" className="mt-1 rounded-xl h-10" />
               </div>
             </div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">Contact Person</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Name *</Label>
-                <Input value={hospitalContactName} onChange={e => setHospitalContactName(e.target.value)} placeholder="Full name" className="mt-1" required />
+                <Label className="text-[12px]">Name *</Label>
+                <Input value={hospitalContactName} onChange={e => setHospitalContactName(e.target.value)} placeholder="Full name" className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>Phone *</Label>
-                <Input value={hospitalContactPhone} onChange={e => setHospitalContactPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
+                <Label className="text-[12px]">Phone *</Label>
+                <Input value={hospitalContactPhone} onChange={e => setHospitalContactPhone(e.target.value)} placeholder="+234 ..." className="mt-1 rounded-xl h-10" required />
               </div>
             </div>
           </div>
@@ -530,13 +525,13 @@ export default function AuthPage() {
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Professional Information</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>License Number *</Label>
-                <Input value={clinicianLicense} onChange={e => setClinicianLicense(e.target.value)} placeholder="License number" className="mt-1" required />
+                <Label className="text-[12px]">License Number *</Label>
+                <Input value={clinicianLicense} onChange={e => setClinicianLicense(e.target.value)} placeholder="License number" className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>Specialization *</Label>
+                <Label className="text-[12px]">Specialization *</Label>
                 <Select value={clinicianSpecialization} onValueChange={setClinicianSpecialization}>
-                  <SelectTrigger className="mt-1"><SelectValue placeholder="Select..." /></SelectTrigger>
+                  <SelectTrigger className="mt-1 rounded-xl h-10"><SelectValue placeholder="Select..." /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="obstetrics">Obstetrics</SelectItem>
                     <SelectItem value="gynecology">Gynecology</SelectItem>
@@ -553,46 +548,46 @@ export default function AuthPage() {
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Experience (years)</Label>
-                <Input type="number" value={clinicianExperience} onChange={e => setClinicianExperience(e.target.value)} placeholder="5" className="mt-1" />
+                <Label className="text-[12px]">Experience (years)</Label>
+                <Input type="number" value={clinicianExperience} onChange={e => setClinicianExperience(e.target.value)} placeholder="5" className="mt-1 rounded-xl h-10" />
               </div>
               <div>
-                <Label>HIPAA Cert ID</Label>
-                <Input value={clinicianHipaa} onChange={e => setClinicianHipaa(e.target.value)} placeholder="Cert ID" className="mt-1" />
+                <Label className="text-[12px]">HIPAA Cert ID</Label>
+                <Input value={clinicianHipaa} onChange={e => setClinicianHipaa(e.target.value)} placeholder="Cert ID" className="mt-1 rounded-xl h-10" />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Medical School</Label>
-                <Input value={clinicianSchool} onChange={e => setClinicianSchool(e.target.value)} placeholder="Institution" className="mt-1" />
+                <Label className="text-[12px]">Medical School</Label>
+                <Input value={clinicianSchool} onChange={e => setClinicianSchool(e.target.value)} placeholder="Institution" className="mt-1 rounded-xl h-10" />
               </div>
               <div>
-                <Label>Graduation Year</Label>
-                <Input type="number" value={clinicianGradYear} onChange={e => setClinicianGradYear(e.target.value)} placeholder="2018" className="mt-1" />
+                <Label className="text-[12px]">Graduation Year</Label>
+                <Input type="number" value={clinicianGradYear} onChange={e => setClinicianGradYear(e.target.value)} placeholder="2018" className="mt-1 rounded-xl h-10" />
               </div>
             </div>
             <div>
-              <Label>Hospital Affiliation</Label>
-              <Input value={clinicianAffiliation} onChange={e => setClinicianAffiliation(e.target.value)} placeholder="Current hospital" className="mt-1" />
+              <Label className="text-[12px]">Hospital Affiliation</Label>
+              <Input value={clinicianAffiliation} onChange={e => setClinicianAffiliation(e.target.value)} placeholder="Current hospital" className="mt-1 rounded-xl h-10" />
             </div>
             <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider pt-2">Hospital Superior (verification)</p>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <Label>Name *</Label>
-                <Input value={superiorName} onChange={e => setSuperiorName(e.target.value)} placeholder="Dr. ..." className="mt-1" required />
+                <Label className="text-[12px]">Name *</Label>
+                <Input value={superiorName} onChange={e => setSuperiorName(e.target.value)} placeholder="Dr. ..." className="mt-1 rounded-xl h-10" required />
               </div>
               <div>
-                <Label>Phone *</Label>
-                <Input value={superiorPhone} onChange={e => setSuperiorPhone(e.target.value)} placeholder="+234 ..." className="mt-1" required />
+                <Label className="text-[12px]">Phone *</Label>
+                <Input value={superiorPhone} onChange={e => setSuperiorPhone(e.target.value)} placeholder="+234 ..." className="mt-1 rounded-xl h-10" required />
               </div>
             </div>
             <div>
-              <Label>Email</Label>
-              <Input type="email" value={superiorEmail} onChange={e => setSuperiorEmail(e.target.value)} placeholder="superior@hospital.com" className="mt-1" />
+              <Label className="text-[12px]">Email</Label>
+              <Input type="email" value={superiorEmail} onChange={e => setSuperiorEmail(e.target.value)} placeholder="superior@hospital.com" className="mt-1 rounded-xl h-10" />
             </div>
             <div>
-              <Label>Bio</Label>
-              <Textarea value={clinicianBio} onChange={e => setClinicianBio(e.target.value)} placeholder="Brief professional background..." className="mt-1" rows={2} />
+              <Label className="text-[12px]">Bio</Label>
+              <Textarea value={clinicianBio} onChange={e => setClinicianBio(e.target.value)} placeholder="Brief professional background..." className="mt-1 rounded-xl" rows={2} />
             </div>
           </div>
         )}
@@ -606,7 +601,7 @@ export default function AuthPage() {
             <AnimatePresence>
               {showTerms && (
                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-                  <div className="bg-secondary rounded-lg p-4 text-xs text-muted-foreground whitespace-pre-line max-h-48 overflow-y-auto">{TERMS_TEXT}</div>
+                  <div className="bg-muted rounded-xl p-4 text-xs text-muted-foreground whitespace-pre-line max-h-48 overflow-y-auto">{TERMS_TEXT}</div>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -622,28 +617,28 @@ export default function AuthPage() {
         {/* Email & Password */}
         <div className="space-y-4 pt-2">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="text-[13px]">Email</Label>
             <div className="relative">
-              <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10" required />
+              <Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+              <Input id="email" type="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10 rounded-xl h-11" required />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" className="text-[13px]">Password</Label>
             <div className="relative">
-              <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Lock className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="pl-10 pr-10"
+                className="pl-10 pr-10 rounded-xl h-11"
                 required
                 minLength={6}
               />
-              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-3 text-muted-foreground hover:text-foreground">
+              <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-3.5 text-muted-foreground hover:text-foreground">
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
@@ -663,7 +658,7 @@ export default function AuthPage() {
 
         <Button
           type="submit"
-          className="w-full h-12 gradient-maternal text-primary-foreground hover:opacity-90 transition-opacity text-base rounded-lg"
+          className="w-full h-12 gradient-primary text-primary-foreground hover:opacity-90 transition-opacity text-[15px] font-semibold rounded-xl shadow-maternal"
           disabled={loading || (needsTerms && !termsAccepted)}
         >
           {loading ? "Please wait..." : isLogin ? "Sign In" : "Create Account"}
@@ -674,10 +669,10 @@ export default function AuthPage() {
   );
 
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background p-6 overflow-hidden">
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background p-6 overflow-y-auto">
       {/* Back to landing on choose screen */}
       {step === "choose" && (
-        <div className="w-full max-w-md mb-4">
+        <div className="w-full max-w-sm mb-4">
           <Link to="/" className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="w-4 h-4" /> Back to home
           </Link>
@@ -696,14 +691,14 @@ export default function AuthPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 p-6"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/20 backdrop-blur-sm p-6"
             onClick={() => setShowForgotPassword(false)}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-card rounded-lg p-6 w-full max-w-sm shadow-xl border border-border"
+              className="bg-card rounded-2xl p-6 w-full max-w-sm shadow-xl border border-border"
               onClick={e => e.stopPropagation()}
             >
               <h3 className="text-lg font-display font-bold text-foreground mb-1">Reset Password</h3>
@@ -731,21 +726,21 @@ export default function AuthPage() {
                 className="space-y-4"
               >
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Mail className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     type="email"
                     placeholder="your@email.com"
                     value={forgotEmail}
                     onChange={e => setForgotEmail(e.target.value)}
-                    className="pl-10"
+                    className="pl-10 rounded-xl h-11"
                     required
                   />
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" variant="outline" className="flex-1" onClick={() => setShowForgotPassword(false)}>
+                  <Button type="button" variant="outline" className="flex-1 rounded-xl" onClick={() => setShowForgotPassword(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={forgotLoading} className="flex-1 gradient-maternal text-primary-foreground">
+                  <Button type="submit" disabled={forgotLoading} className="flex-1 gradient-primary text-primary-foreground rounded-xl">
                     {forgotLoading ? "Sending..." : "Send Link"}
                   </Button>
                 </div>

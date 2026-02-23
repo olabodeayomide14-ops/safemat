@@ -66,6 +66,11 @@
     --text-heading: 240 15% 8%;
     --text-body: 240 10% 30%;
     --text-caption: 240 5% 52%;
+
+    --success: 152 60% 42%;
+    --success-foreground: 0 0% 100%;
+    --warning: 36 80% 50%;
+    --warning-foreground: 0 0% 100%;
   }
 
   .dark {
@@ -117,6 +122,11 @@
     --text-heading: 0 0% 92%;
     --text-body: 0 0% 75%;
     --text-caption: 0 0% 55%;
+
+    --success: 152 55% 48%;
+    --success-foreground: 0 0% 100%;
+    --warning: 36 75% 55%;
+    --warning-foreground: 0 0% 100%;
   }
 }
 
@@ -174,6 +184,30 @@
   }
   .surface-sunken {
     background: hsl(var(--surface-sunken));
+  }
+
+  /* Prompt-based utility classes */
+  .gradient-warm {
+    background: linear-gradient(135deg, hsl(350 72% 56% / 0.08), hsl(36 80% 50% / 0.06));
+  }
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(350 65% 48%));
+  }
+  .glass-card {
+    background: hsl(var(--card) / 0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid hsl(var(--border) / 0.6);
+  }
+  .animate-pulse-soft {
+    animation: pulse-soft 3s ease-in-out infinite;
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   /* ── Patient Interface Layout System ── */
