@@ -13,10 +13,7 @@ import { containsPHI } from "@/lib/phiFilter";
 import { toast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogContent, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
 
 interface Post {
@@ -81,8 +78,6 @@ export function CommunityPage() {
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [commentingOn, setCommentingOn] = useState<string | null>(null);
   const [showCompose, setShowCompose] = useState(false);
-
-  // Likes & follows state
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
   const [likeCounts, setLikeCounts] = useState<Record<string, number>>({});
   const [following, setFollowing] = useState<Set<string>>(new Set());
@@ -155,7 +150,6 @@ export function CommunityPage() {
     const postsData = (data as Post[]) || [];
     setPosts(postsData);
 
-    // Fetch likes for these posts
     if (user && postsData.length > 0) {
       const postIds = postsData.map(p => p.id);
       const { data: myLikes } = await supabase
@@ -165,7 +159,6 @@ export function CommunityPage() {
         .in("post_id", postIds);
       setLikedPosts(new Set((myLikes || []).map(l => l.post_id)));
 
-      // Count all likes per post
       const { data: allLikes } = await supabase
         .from("community_likes")
         .select("post_id")
@@ -338,22 +331,22 @@ export function CommunityPage() {
 
   return (
     <div className="patient-container patient-safe-bottom">
-      {/* Section Header */}
+      {/* Header */}
       <div className="px-4 pt-4 pb-0">
         <div className="patient-container-inner py-3 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-primary/12 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center">
               <Users className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h2 className="patient-heading text-foreground">Mamas Community</h2>
-              <p className="patient-meta text-muted-foreground">Share, support, connect</p>
+              <h2 className="patient-heading text-foreground">Mamas Circle</h2>
+              <p className="patient-caption text-muted-foreground">Share, support, connect</p>
             </div>
           </div>
           {displayName && (
             <button
               onClick={() => { setNameInput(displayName); setShowSetup(true); }}
-              className="flex items-center gap-1 text-[10px] text-muted-foreground font-medium hover:text-foreground"
+              className="flex items-center gap-1 patient-caption text-muted-foreground font-medium hover:text-foreground transition-colors"
             >
               <Edit2 className="h-3 w-3" /> {displayName}
             </button>
@@ -361,7 +354,7 @@ export function CommunityPage() {
         </div>
 
         {/* Tab Bar */}
-        <div className="flex patient-container-inner gap-1">
+        <div className="flex patient-container-inner">
           {([
             { id: "feed" as Tab, label: "For You" },
             { id: "following" as Tab, label: "Following" },
@@ -389,9 +382,9 @@ export function CommunityPage() {
 
       <div className="patient-content">
         {/* Safety Banner */}
-        <div className="bg-accent/10 rounded-xl px-3 py-2 mb-3 flex items-center gap-2 border border-accent/15">
+        <div className="bg-accent/10 rounded-xl px-3 py-2.5 mb-3 flex items-center gap-2.5 border border-accent/15">
           <Shield className="h-3.5 w-3.5 text-accent shrink-0" />
-          <p className="text-[10px] text-foreground">
+          <p className="patient-caption text-foreground">
             All users are anonymous. Personal info is blocked automatically.
           </p>
         </div>
@@ -405,15 +398,20 @@ export function CommunityPage() {
                   <Bell className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <p className="text-sm font-semibold text-foreground mb-1">No notifications yet</p>
-                <p className="text-xs text-muted-foreground">Interact with the community to see updates here.</p>
+                <p className="patient-caption text-muted-foreground">Interact with the community to see updates here.</p>
               </div>
             )}
             {notifications.map(n => (
-              <div key={n.id} className={`bg-card rounded-xl border border-border p-3 flex items-center gap-3 ${!n.read ? "ring-1 ring-primary/20" : ""}`}>
+              <motion.div
+                key={n.id}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className={`bg-card rounded-xl border border-border p-3 flex items-center gap-3 ${!n.read ? "ring-1 ring-primary/20" : ""}`}
+              >
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
                   {n.type === "like" && <Heart className="h-3.5 w-3.5 text-pink-500" />}
                   {n.type === "comment" && <MessageCircle className="h-3.5 w-3.5 text-primary" />}
-                  {n.type === "follow" && <UserPlus className="h-3.5 w-3.5 text-emerald-500" />}
+                  {n.type === "follow" && <UserPlus className="h-3.5 w-3.5 text-accent" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-foreground">
@@ -421,11 +419,11 @@ export function CommunityPage() {
                     {n.type === "comment" && "Someone commented on your post"}
                     {n.type === "follow" && "Someone followed you"}
                   </p>
-                  <p className="text-[9px] text-muted-foreground">
+                  <p className="patient-caption text-muted-foreground">
                     {new Date(n.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(n.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}
@@ -461,12 +459,12 @@ export function CommunityPage() {
                   autoFocus
                 />
                 <div className="flex justify-between items-center mt-2">
-                  <button onClick={() => setShowCompose(false)} className="text-xs text-muted-foreground hover:text-foreground">Cancel</button>
+                  <button onClick={() => setShowCompose(false)} className="text-xs text-muted-foreground hover:text-foreground transition-colors">Cancel</button>
                   <Button
                     onClick={createPost}
                     disabled={!newPost.trim() || posting}
                     size="sm"
-                    className="gradient-maternal text-primary-foreground rounded-full px-5 h-8 text-xs"
+                    className="gradient-primary text-primary-foreground rounded-full px-5 h-8 text-xs"
                   >
                     Post
                   </Button>
@@ -485,10 +483,10 @@ export function CommunityPage() {
                   <MessageCircle className="h-5 w-5 text-muted-foreground" />
                 </div>
                 <p className="text-sm font-semibold text-foreground mb-1">
-                  {activeTab === "feed" ? "No posts yet" : "You haven't posted yet"}
+                  {activeTab === "feed" ? "No posts yet" : "No posts from people you follow"}
                 </p>
-                <p className="text-xs text-muted-foreground max-w-[220px] mx-auto">
-                  {activeTab === "feed" ? "Be the first to share something with the community." : "Start engaging with the community!"}
+                <p className="patient-caption text-muted-foreground max-w-[220px] mx-auto">
+                  {activeTab === "feed" ? "Be the first to share something with the community." : "Start following other mamas!"}
                 </p>
               </div>
             )}
@@ -515,7 +513,7 @@ export function CommunityPage() {
                         {renderAvatar(post.avatar_icon)}
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-foreground truncate">{post.display_name}</p>
-                          <p className="text-[9px] text-muted-foreground">
+                          <p className="patient-caption text-muted-foreground">
                             {new Date(post.created_at).toLocaleDateString([], { month: "short", day: "numeric" })} · {new Date(post.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                           </p>
                         </div>
@@ -529,13 +527,13 @@ export function CommunityPage() {
                           </button>
                         )}
                         {isOwn && (
-                          <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1">
+                          <button onClick={() => deletePost(post.id)} className="text-muted-foreground hover:text-destructive p-1 transition-colors">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         )}
                       </div>
 
-                      <p className="text-sm text-foreground leading-relaxed mb-2.5">{post.content}</p>
+                      <p className="patient-body text-foreground leading-relaxed mb-2.5">{post.content}</p>
 
                       <div className="flex items-center gap-4">
                         <button
@@ -565,9 +563,9 @@ export function CommunityPage() {
                           exit={{ height: 0, opacity: 0 }}
                           className="overflow-hidden"
                         >
-                          <div className="border-t border-border px-3.5 py-2.5 bg-secondary/30">
+                          <div className="border-t border-border px-3.5 py-2.5 surface-sunken">
                             {postComments.length === 0 && (
-                              <p className="text-[10px] text-muted-foreground py-2">No comments yet.</p>
+                              <p className="patient-caption text-muted-foreground py-2">No comments yet.</p>
                             )}
                             {postComments.map(c => (
                               <div key={c.id} className="flex gap-2 py-1.5">
@@ -575,7 +573,7 @@ export function CommunityPage() {
                                 <div className="flex-1 min-w-0">
                                   <div className="flex items-baseline gap-1.5">
                                     <span className="text-[10px] font-semibold text-foreground">{c.display_name}</span>
-                                    <span className="text-[9px] text-muted-foreground">
+                                    <span className="patient-caption text-muted-foreground">
                                       {new Date(c.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                                     </span>
                                   </div>
@@ -597,7 +595,7 @@ export function CommunityPage() {
                                   onClick={() => addComment(post.id)}
                                   disabled={!commentInputs[post.id]?.trim() || commentingOn === post.id}
                                   size="icon"
-                                  className="h-8 w-8 rounded-full gradient-maternal text-primary-foreground shrink-0"
+                                  className="h-8 w-8 rounded-full gradient-primary text-primary-foreground shrink-0"
                                 >
                                   <Send className="h-3 w-3" />
                                 </Button>
@@ -619,7 +617,7 @@ export function CommunityPage() {
       {activeTab !== "notifications" && !showCompose && (
         <button
           onClick={() => { if (!displayName) { setShowSetup(true); } else { setShowCompose(true); } }}
-          className="fixed bottom-24 right-5 w-14 h-14 rounded-full gradient-maternal text-primary-foreground shadow-maternal-lg flex items-center justify-center z-40 active:scale-90 transition-transform"
+          className="fixed bottom-24 right-5 w-14 h-14 rounded-full gradient-primary text-primary-foreground shadow-maternal-lg flex items-center justify-center z-40 active:scale-90 transition-transform"
           aria-label="Create Post"
         >
           <Plus className="h-6 w-6" />
@@ -641,7 +639,7 @@ export function CommunityPage() {
             value={nameInput}
             onChange={e => setNameInput(e.target.value)}
             placeholder="e.g. SunshineQueen, MamaBear..."
-            className="text-center"
+            className="text-center rounded-xl"
             onKeyDown={e => e.key === "Enter" && saveSetup()}
           />
           <div className="flex justify-center gap-2">
@@ -663,7 +661,7 @@ export function CommunityPage() {
           <Button
             onClick={saveSetup}
             disabled={!nameInput.trim() || savingSetup}
-            className="w-full gradient-maternal text-primary-foreground"
+            className="w-full gradient-primary text-primary-foreground rounded-xl h-11"
           >
             {savingSetup ? "Saving..." : displayName ? "Update" : "Join Community"}
           </Button>
