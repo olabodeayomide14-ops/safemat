@@ -7,6 +7,7 @@ import { DashboardHome } from "@/components/patient/DashboardHome";
 import { CheckInPage } from "@/components/patient/CheckInPage";
 import { CommunityPage } from "@/components/patient/CommunityPage";
 import { AskAIPage } from "@/components/patient/AskAIPage";
+import { EducationPage } from "@/components/patient/EducationPage";
 import { ProfilePage } from "@/components/patient/ProfilePage";
 import { PatientChat } from "@/components/patient/PatientChat";
 import { VitalsPage } from "@/components/patient/VitalsPage";
@@ -69,7 +70,7 @@ export default function PatientDashboard() {
       case "community":
         return <CommunityPage />;
       case "learn":
-        return <AskAIPage />;
+        return <EducationPage patient={patient} weeksPregnant={weeksPregnant} />;
       case "ai":
         return <AskAIPage />;
       case "meds":

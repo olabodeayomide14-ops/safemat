@@ -8,7 +8,7 @@ import { toast } from "@/hooks/use-toast";
 import { motion, AnimatePresence } from "framer-motion";
 import { Progress } from "@/components/ui/progress";
 import {
-  Pill, Plus, Trash2, Check, Clock, Flame, Trophy, ChevronRight, X,
+  Pill, Plus, Trash2, Check, Clock, Flame, Trophy,
 } from "lucide-react";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -130,27 +130,27 @@ export function MedicationPage({ patient }: MedicationPageProps) {
 
   return (
     <div className="patient-container patient-safe-bottom">
-      {/* Section Header */}
+      {/* Header */}
       <div className="px-4 pt-4 pb-2">
-        <div className="flex items-center justify-between mb-3">
+        <div className="patient-container-inner flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-maternal-purple-light flex items-center justify-center">
               <Pill className="h-5 w-5 text-maternal-purple" />
             </div>
             <div>
               <h2 className="patient-heading text-foreground">Medications</h2>
-              <p className="patient-meta text-muted-foreground">
+              <p className="patient-caption text-muted-foreground">
                 {takenMeds}/{totalMeds} taken today
               </p>
             </div>
           </div>
-          <Button onClick={() => setShowAdd(true)} size="sm" className="gradient-maternal text-primary-foreground rounded-full h-9 px-4 text-xs">
+          <Button onClick={() => setShowAdd(true)} size="sm" className="gradient-primary text-primary-foreground rounded-full h-9 px-4 text-xs">
             <Plus className="h-3.5 w-3.5 mr-1" /> Add
           </Button>
         </div>
 
         {/* Tab Bar */}
-        <div className="flex gap-1">
+        <div className="patient-container-inner flex gap-1">
           {([
             { id: "today" as MedTab, label: "Today" },
             { id: "progress" as MedTab, label: "Progress" },
@@ -183,18 +183,23 @@ export function MedicationPage({ patient }: MedicationPageProps) {
                   <span className="text-xs font-bold text-primary">{adherencePct}%</span>
                 </div>
                 <Progress value={adherencePct} className="h-2.5 rounded-full" />
+                <p className="patient-caption text-muted-foreground mt-2">
+                  {adherencePct === 100 ? "🎉 Perfect adherence!" : adherencePct >= 75 ? "Almost there, keep going!" : "Tap to mark medications as taken"}
+                </p>
               </motion.div>
             )}
 
             {loading ? (
               <div className="flex justify-center py-12">
-                <div className="w-8 h-8 rounded-full gradient-maternal animate-pulse" />
+                <div className="w-8 h-8 rounded-full gradient-primary animate-pulse" />
               </div>
             ) : totalMeds === 0 ? (
               <div className="text-center py-16">
-                <Pill className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                <div className="w-12 h-12 rounded-2xl bg-maternal-purple-light flex items-center justify-center mx-auto mb-3">
+                  <Pill className="h-5 w-5 text-maternal-purple" />
+                </div>
                 <p className="text-sm font-semibold text-foreground">No medications yet</p>
-                <p className="text-xs text-muted-foreground mt-1">Tap "Add" to track your medications</p>
+                <p className="patient-caption text-muted-foreground mt-1">Tap "Add" to track your medications</p>
               </div>
             ) : (
               Object.entries(timeGroups).map(([key, groupMeds]) => {
@@ -229,11 +234,11 @@ export function MedicationPage({ patient }: MedicationPageProps) {
                             <p className={`text-sm font-medium ${med.taken ? "text-muted-foreground line-through" : "text-foreground"}`}>
                               {med.name}
                             </p>
-                            <p className="text-[10px] text-muted-foreground capitalize">
+                            <p className="patient-caption text-muted-foreground capitalize">
                               <Clock className="inline h-2.5 w-2.5 mr-0.5" />{med.time_of_day}
                             </p>
                           </div>
-                          <button onClick={() => deleteMed(med.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive">
+                          <button onClick={() => deleteMed(med.id)} className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors">
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </motion.div>
@@ -258,7 +263,7 @@ export function MedicationPage({ patient }: MedicationPageProps) {
                 </div>
                 <div>
                   <p className="text-2xl font-display font-bold text-foreground">{streak}</p>
-                  <p className="text-xs text-muted-foreground">day streak · best {longestStreak}</p>
+                  <p className="patient-caption text-muted-foreground">day streak · best {longestStreak}</p>
                 </div>
               </div>
             </motion.div>
@@ -283,7 +288,7 @@ export function MedicationPage({ patient }: MedicationPageProps) {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">{takenMeds} of {totalMeds} taken</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="patient-caption text-muted-foreground">
                     {adherencePct === 100 ? "🎉 Perfect!" : adherencePct >= 75 ? "Almost there!" : "Keep going!"}
                   </p>
                 </div>
@@ -315,9 +320,9 @@ export function MedicationPage({ patient }: MedicationPageProps) {
             <DialogTitle className="font-display">Add Medication</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <Input value={name} onChange={e => setName(e.target.value)} placeholder="Medication name (e.g. Prenatal vitamins)" />
+            <Input value={name} onChange={e => setName(e.target.value)} placeholder="Medication name (e.g. Prenatal vitamins)" className="rounded-xl" />
             <Select value={timeOfDay} onValueChange={setTimeOfDay}>
-              <SelectTrigger>
+              <SelectTrigger className="rounded-xl">
                 <SelectValue placeholder="Time of day" />
               </SelectTrigger>
               <SelectContent>
@@ -327,7 +332,7 @@ export function MedicationPage({ patient }: MedicationPageProps) {
                 <SelectItem value="night">🌙 Night</SelectItem>
               </SelectContent>
             </Select>
-            <Button onClick={addMedication} disabled={!name.trim() || saving} className="w-full gradient-maternal text-primary-foreground rounded-xl">
+            <Button onClick={addMedication} disabled={!name.trim() || saving} className="w-full gradient-primary text-primary-foreground rounded-xl h-11">
               {saving ? "Adding..." : "Add Medication"}
             </Button>
           </div>
@@ -339,9 +344,9 @@ export function MedicationPage({ patient }: MedicationPageProps) {
 
 function BadgeItem({ emoji, label, unlocked }: { emoji: string; label: string; unlocked: boolean }) {
   return (
-    <div className={`text-center p-3 rounded-xl border ${unlocked ? "bg-accent/10 border-accent/20" : "bg-muted/50 border-border opacity-40"}`}>
+    <div className={`text-center p-3 rounded-xl border transition-all ${unlocked ? "bg-accent/10 border-accent/20" : "bg-muted/50 border-border opacity-40"}`}>
       <span className="text-xl">{emoji}</span>
-      <p className="text-[10px] font-medium text-foreground mt-1">{label}</p>
+      <p className="patient-caption font-medium text-foreground mt-1">{label}</p>
     </div>
   );
 }
